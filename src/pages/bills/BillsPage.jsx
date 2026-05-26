@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useBills } from '../../context/BillsContext'
 import { formatPHP, truncate } from '../../lib/constants'
+import { supabase } from '../../lib/supabase'
 
 export default function BillsPage() {
   const { user } = useAuth()
@@ -16,21 +17,25 @@ export default function BillsPage() {
     }
   }, [user, fetchUserBills, fetchUserBalances])
 
+  // Listen to Supabase Realtime events to sync database in real-time
   useEffect(() => {
-    function handleStorageChange(e) {
-      if (
-        e.key === 'be_bills' ||
-        e.key === 'be_bill_items' ||
-        e.key === 'be_settlements'
-      ) {
-        if (user?.id) {
+    if (!user?.id) return
+
+    const channel = supabase
+      .channel(`bills-realtime-${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public' },
+        () => {
           fetchUserBills(user.id)
           fetchUserBalances(user.id)
         }
-      }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
     }
-    window.addEventListener('storage', handleStorageChange)
-    return () => window.removeEventListener('storage', handleStorageChange)
   }, [fetchUserBills, fetchUserBalances, user])
 
   const totalExpenses = bills.reduce((sum, bill) => sum + bill.total_amount, 0)

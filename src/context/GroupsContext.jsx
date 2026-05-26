@@ -21,15 +21,25 @@ export function GroupsProvider({ children }) {
     }
   }, [user])
 
+  // Listen to Supabase Realtime events to sync database in real-time
   useEffect(() => {
-    function handleStorageChange(e) {
-      if (e.key === 'be_groups' || e.key === 'be_group_members') {
-        fetchGroups()
-      }
+    if (!user?.id) return
+
+    const channel = db.supabase
+      .channel(`groups-context-realtime-${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public' },
+        () => {
+          fetchGroups()
+        }
+      )
+      .subscribe()
+
+    return () => {
+      db.supabase.removeChannel(channel)
     }
-    window.addEventListener('storage', handleStorageChange)
-    return () => window.removeEventListener('storage', handleStorageChange)
-  }, [fetchGroups])
+  }, [fetchGroups, user])
 
   /** Create a new group and auto-add the creator as a member */
   const createGroup = useCallback(

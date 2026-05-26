@@ -79,22 +79,25 @@ export default function GroupDetailPage() {
     loadData(true)
   }, [loadData])
 
-  // Listen to storage events to sync database in real-time across tabs
+  // Listen to Supabase Realtime events to sync database in real-time
   useEffect(() => {
-    function handleStorageChange(e) {
-      if (
-        e.key === 'be_group_members' ||
-        e.key === 'be_bills' ||
-        e.key === 'be_bill_items' ||
-        e.key === 'be_settlements' ||
-        e.key === 'be_groups'
-      ) {
-        loadData(false) // reload silently without showing full-screen loading spinner
-      }
+    if (!groupId) return
+
+    const channel = db.supabase
+      .channel(`group-detail-realtime-${groupId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public' },
+        () => {
+          loadData(false) // reload silently without showing full-screen loading spinner
+        }
+      )
+      .subscribe()
+
+    return () => {
+      db.supabase.removeChannel(channel)
     }
-    window.addEventListener('storage', handleStorageChange)
-    return () => window.removeEventListener('storage', handleStorageChange)
-  }, [loadData])
+  }, [groupId, loadData])
 
   // Sync group name if updated in context
   useEffect(() => {

@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useGroups } from '../../context/GroupsContext'
 import { useBills } from '../../context/BillsContext'
 import { formatPHP, truncate } from '../../lib/constants'
+import { supabase } from '../../lib/supabase'
 import CreateGroupModal from '../../components/groups/CreateGroupModal'
 import JoinGroupModal from '../../components/groups/JoinGroupModal'
 
@@ -24,24 +25,26 @@ export default function DashboardPage() {
     }
   }, [fetchGroups, fetchUserBills, fetchUserBalances, user])
 
+  // Listen to Supabase Realtime events to sync database in real-time
   useEffect(() => {
-    function handleStorageChange(e) {
-      if (
-        e.key === 'be_groups' ||
-        e.key === 'be_group_members' ||
-        e.key === 'be_bills' ||
-        e.key === 'be_bill_items' ||
-        e.key === 'be_settlements'
-      ) {
-        fetchGroups()
-        if (user?.id) {
+    if (!user?.id) return
+
+    const channel = supabase
+      .channel(`dashboard-realtime-${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public' },
+        () => {
+          fetchGroups()
           fetchUserBills(user.id)
           fetchUserBalances(user.id)
         }
-      }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
     }
-    window.addEventListener('storage', handleStorageChange)
-    return () => window.removeEventListener('storage', handleStorageChange)
   }, [fetchGroups, fetchUserBills, fetchUserBalances, user])
 
   const totalExpenses = bills.reduce((sum, bill) => sum + bill.total_amount, 0)

@@ -46,8 +46,9 @@ export function BillsProvider({ children }) {
     // We need to fetch again to get the enriched bill with payer_name etc.
     // Or we could just fetch all bills again to be safe.
     await fetchBills(billData.group_id)
+    await fetchGroupBalances(billData.group_id)
     return data
-  }, [fetchBills])
+  }, [fetchBills, fetchGroupBalances])
 
   const updateBill = useCallback(async (billId, billData) => {
     const { data, error } = await db.updateBillWithItems(billId, billData)
