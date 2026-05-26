@@ -199,7 +199,7 @@ export default function LoginPage() {
   const isUsernameStep = step === 'username'
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-white antialiased">
+    <div className="relative flex min-h-[100dvh] flex-col overflow-y-auto bg-white antialiased">
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-white">
         <div
           className="absolute -left-[10%] -top-[10%] h-[800px] w-[800px] rounded-full opacity-40 blur-[80px]"
@@ -225,7 +225,7 @@ export default function LoginPage() {
         />
       </div>
 
-      <main className="relative z-10 flex flex-1 items-center justify-center px-6">
+      <main className="relative z-10 flex flex-1 items-center justify-center px-6 py-8 sm:py-0">
         <div
           className="pointer-events-none absolute inset-0 opacity-20"
           style={{
