@@ -88,52 +88,93 @@ export default function BillsPage() {
             </p>
           </div>
         ) : (
-          <div className="bll-table-wrap">
-            <table className="bll-table">
-              <thead>
-                <tr>
-                  <th className="w-date">Date</th>
-                  <th>Description</th>
-                  <th>Group</th>
-                  <th>Payer</th>
-                  <th className="text-right w-amount">Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {bills.map((bill, index) => {
-                  const dateStr = new Date(bill.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-                  const isYou = bill.paid_by === user?.id
-                  return (
-                    <tr key={bill.id} onClick={() => navigate(`/groups/${bill.group_id}`)} className="animate-slide-up cursor-pointer" style={{ animationDelay: `${index * 30}ms` }}>
-                      <td className="bll-td-secondary">{dateStr}</td>
-                      <td>
-                        <div className="bll-desc-col">
-                          <div className="bll-desc-icon">
-                            <span className="material-symbols-outlined text-sm">restaurant</span>
+          <>
+            {/* Desktop Table view */}
+            <div className="bll-table-wrap">
+              <table className="bll-table">
+                <thead>
+                  <tr>
+                    <th className="w-date">Date</th>
+                    <th>Description</th>
+                    <th>Group</th>
+                    <th>Payer</th>
+                    <th className="text-right w-amount">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bills.map((bill, index) => {
+                    const dateStr = new Date(bill.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                    const isYou = bill.paid_by === user?.id
+                    return (
+                      <tr key={bill.id} onClick={() => navigate(`/groups/${bill.group_id}`)} className="animate-slide-up cursor-pointer" style={{ animationDelay: `${index * 30}ms` }}>
+                        <td className="bll-td-secondary">{dateStr}</td>
+                        <td>
+                          <div className="bll-desc-col">
+                            <div className="bll-desc-icon">
+                              <span className="material-symbols-outlined text-sm">restaurant</span>
+                            </div>
+                            <span className="bll-desc-text">{truncate(bill.title, 30)}</span>
                           </div>
-                          <span className="bll-desc-text">{truncate(bill.title, 30)}</span>
-                        </div>
-                      </td>
-                      <td>
-                        <span className="bll-badge">{bill.group_name}</span>
-                      </td>
-                      <td>
-                        <div className="bll-payer-col">
-                          <div className={`bll-payer-avatar ${isYou ? 'you' : ''}`}>
-                            {isYou ? 'Y' : bill.payer_name?.charAt(0).toUpperCase()}
+                        </td>
+                        <td>
+                          <span className="bll-badge">{bill.group_name}</span>
+                        </td>
+                        <td>
+                          <div className="bll-payer-col">
+                            <div className={`bll-payer-avatar ${isYou ? 'you' : ''}`}>
+                              {isYou ? 'Y' : bill.payer_name?.charAt(0).toUpperCase()}
+                            </div>
+                            <span className="bll-payer-name">{isYou ? 'You' : bill.payer_name}</span>
                           </div>
-                          <span className="bll-payer-name">{isYou ? 'You' : bill.payer_name}</span>
+                        </td>
+                        <td className="text-right bll-amount-text">
+                          {formatPHP(bill.total_amount)}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card list view */}
+            <div className="bll-mobile-list">
+              {bills.map((bill, index) => {
+                const dateStr = new Date(bill.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                const isYou = bill.paid_by === user?.id
+                return (
+                  <div
+                    key={bill.id}
+                    onClick={() => navigate(`/groups/${bill.group_id}`)}
+                    className="bll-mobile-card animate-slide-up"
+                    style={{ animationDelay: `${index * 30}ms` }}
+                  >
+                    <div className="bll-mobile-card__top">
+                      <span className="bll-mobile-card__date">{dateStr}</span>
+                      <span className="bll-mobile-card__amount">{formatPHP(bill.total_amount)}</span>
+                    </div>
+
+                    <div className="bll-mobile-card__middle">
+                      <div className="bll-desc-icon">
+                        <span className="material-symbols-outlined text-sm">restaurant</span>
+                      </div>
+                      <span className="bll-desc-text">{truncate(bill.title, 30)}</span>
+                    </div>
+
+                    <div className="bll-mobile-card__bottom">
+                      <div className="bll-payer-col">
+                        <div className={`bll-payer-avatar ${isYou ? 'you' : ''}`}>
+                          {isYou ? 'Y' : bill.payer_name?.charAt(0).toUpperCase()}
                         </div>
-                      </td>
-                      <td className="text-right bll-amount-text">
-                        {formatPHP(bill.total_amount)}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+                        <span className="bll-payer-name">{isYou ? 'You' : bill.payer_name}</span>
+                      </div>
+                      <span className="bll-badge">{bill.group_name}</span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </>
         )}
       </div>
     </div>
