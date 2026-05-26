@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { useGroups } from '../../context/GroupsContext'
 
 function FieldLabel({ htmlFor, children }) {
   return (
@@ -60,6 +61,7 @@ function IconInput({
 
 export default function LoginPage() {
   const { checkUsername, register, login, isAuthenticated, loading } = useAuth()
+  const { joinGroup } = useGroups()
   const navigate = useNavigate()
 
   const [step, setStep] = useState('username')
@@ -124,6 +126,17 @@ export default function LoginPage() {
     setSubmitting(true)
     try {
       await register(username, pin)
+      const pendingCode = sessionStorage.getItem('pending_join_code')
+      if (pendingCode) {
+        sessionStorage.removeItem('pending_join_code')
+        try {
+          const group = await joinGroup(pendingCode)
+          navigate(`/groups/${group.id}`, { replace: true })
+          return
+        } catch (err) {
+          console.error(err)
+        }
+      }
       navigate('/dashboard')
     } catch (err) {
       setError(err.message || 'Failed to create account.')
@@ -144,6 +157,17 @@ export default function LoginPage() {
     setSubmitting(true)
     try {
       await login(userId, pin)
+      const pendingCode = sessionStorage.getItem('pending_join_code')
+      if (pendingCode) {
+        sessionStorage.removeItem('pending_join_code')
+        try {
+          const group = await joinGroup(pendingCode)
+          navigate(`/groups/${group.id}`, { replace: true })
+          return
+        } catch (err) {
+          console.error(err)
+        }
+      }
       navigate('/dashboard')
     } catch (err) {
       setError(err.message || 'Incorrect PIN.')

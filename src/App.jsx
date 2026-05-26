@@ -9,6 +9,7 @@ import DashboardPage from './pages/dashboard/DashboardPage'
 import GroupsPage from './pages/groups/GroupsPage'
 import GroupDetailPage from './pages/groups/GroupDetailPage'
 import BillsPage from './pages/bills/BillsPage'
+import JoinPage from './pages/groups/JoinPage'
 
 /**
  * Route structure:
@@ -29,6 +30,7 @@ export default function App() {
             <Routes>
               {/* Public */}
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/join/:code" element={<JoinPage />} />
 
               {/* Protected — wrapped in AppLayout */}
               <Route
