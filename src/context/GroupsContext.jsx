@@ -1,0 +1,121 @@
+import { createContext, useContext, useState, useCallback, useEffect } from 'react'
+import { useAuth } from './AuthContext'
+import * as db from '../lib/supabase'
+
+const GroupsContext = createContext(null)
+
+export function GroupsProvider({ children }) {
+  const { user } = useAuth()
+  const [groups, setGroups] = useState([])
+  const [loading, setLoading] = useState(false)
+
+  /** Load all groups the current user belongs to */
+  const fetchGroups = useCallback(async () => {
+    if (!user) return
+    setLoading(true)
+    try {
+      const { data } = await db.getGroupsByUserId(user.id)
+      setGroups(data || [])
+    } finally {
+      setLoading(false)
+    }
+  }, [user])
+
+  useEffect(() => {
+    function handleStorageChange(e) {
+      if (e.key === 'be_groups' || e.key === 'be_group_members') {
+        fetchGroups()
+      }
+    }
+    window.addEventListener('storage', handleStorageChange)
+    return () => window.removeEventListener('storage', handleStorageChange)
+  }, [fetchGroups])
+
+  /** Create a new group and auto-add the creator as a member */
+  const createGroup = useCallback(
+    async ({ name, icon, iconColor, pin }) => {
+      const { data: group, error } = await db.createGroup({
+        name,
+        icon,
+        iconColor,
+        pin: pin || null,
+        owner_id: user.id,
+      })
+      if (error) throw new Error(error.message)
+
+      // Owner is automatically a member
+      await db.addGroupMember({ group_id: group.id, user_id: user.id })
+      setGroups((prev) => [...prev, group])
+      return group
+    },
+    [user]
+  )
+
+  /** Join an existing group via its 6-char invite code */
+  const joinGroup = useCallback(
+    async (code) => {
+      const { data: group, error } = await db.getGroupByCode(code)
+      if (error || !group) throw new Error('Invalid group code. Please check and try again.')
+
+      const alreadyMember = await db.isMember(group.id, user.id)
+      if (alreadyMember) throw new Error('You are already a member of this group.')
+
+      const { error: memberError } = await db.addGroupMember({
+        group_id: group.id,
+        user_id: user.id,
+      })
+      if (memberError) throw new Error(memberError.message)
+
+      setGroups((prev) => [...prev, group])
+      return group
+    },
+    [user]
+  )
+
+  /** Remove the current user from a group */
+  const leaveGroup = useCallback(
+    async (groupId) => {
+      await db.removeGroupMember({ group_id: groupId, user_id: user.id })
+      setGroups((prev) => prev.filter((g) => g.id !== groupId))
+    },
+    [user]
+  )
+
+  /** Group owner removes another member */
+  const removeMember = useCallback(async (groupId, targetUserId) => {
+    const { error } = await db.removeGroupMember({
+      group_id: groupId,
+      user_id: targetUserId,
+    })
+    if (error) throw new Error(error.message)
+  }, [])
+
+  /** Group owner deletes the entire group */
+  const deleteGroup = useCallback(async (groupId) => {
+    await db.deleteGroup(groupId)
+    setGroups((prev) => prev.filter((g) => g.id !== groupId))
+  }, [])
+
+  return (
+    <GroupsContext.Provider
+      value={{
+        groups,
+        loading,
+        fetchGroups,
+        createGroup,
+        joinGroup,
+        leaveGroup,
+        removeMember,
+        deleteGroup,
+      }}
+    >
+      {children}
+    </GroupsContext.Provider>
+  )
+}
+
+export function useGroups() {
+  const context = useContext(GroupsContext)
+  if (!context) throw new Error('useGroups must be used within a GroupsProvider')
+  return context
+}

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>People &amp; Balances - Equity</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-highest": "#e4e2e2",
+                        "surface-variant": "#e4e2e2",
+                        "error-container": "#ffdad6",
+                        "inverse-on-surface": "#f2f0f0",
+                        "on-tertiary-container": "#2b2d2e",
+                        "on-secondary-fixed": "#1b1b1c",
+                        "primary-fixed-dim": "#ffb599",
+                        "on-primary-container": "#531a00",
+                        "on-primary-fixed": "#370e00",
+                        "on-secondary-container": "#636263",
+                        "primary-container": "#ff5f00",
+                        "on-tertiary-fixed": "#1a1c1d",
+                        "secondary-container": "#e2dfe0",
+                        "primary": "#a63b00",
+                        "secondary": "#5f5e5f",
+                        "inverse-surface": "#303031",
+                        "tertiary-fixed": "#e2e2e3",
+                        "on-surface": "#1b1c1c",
+                        "on-primary": "#ffffff",
+                        "on-tertiary-fixed-variant": "#454748",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed-dim": "#c6c6c7",
+                        "tertiary-container": "#939495",
+                        "primary-fixed": "#ffdbce",
+                        "surface-container-lowest": "#ffffff",
+                        "secondary-fixed": "#e5e2e3",
+                        "secondary-fixed-dim": "#c8c6c7",
+                        "background": "#fbf9f8",
+                        "surface": "#fbf9f8",
+                        "inverse-primary": "#ffb599",
+                        "error": "#ba1a1a",
+                        "on-background": "#1b1c1c",
+                        "surface-container-high": "#e9e8e7",
+                        "on-secondary-fixed-variant": "#474647",
+                        "on-error-container": "#93000a",
+                        "outline": "#8f7065",
+                        "surface-container-low": "#f5f3f3",
+                        "on-surface-variant": "#5b4137",
+                        "surface-tint": "#a63b00",
+                        "surface-container": "#efeded",
+                        "surface-bright": "#fbf9f8",
+                        "surface-dim": "#dbdad9",
+                        "on-primary-fixed-variant": "#7f2b00",
+                        "on-error": "#ffffff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "base": "8px",
+                        "md": "24px",
+                        "xl": "80px",
+                        "sm": "12px",
+                        "xs": "4px",
+                        "gutter": "24px",
+                        "lg": "48px",
+                        "container-max": "1200px"
+                    },
+                    "fontFamily": {
+                        "label-sm": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "headline-md": ["Manrope"],
+                        "headline-lg": ["Manrope"],
+                        "headline-xl": ["Manrope"],
+                        "body-md": ["Inter"],
+                        "label-md": ["Inter"],
+                        "body-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+                        "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                        "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                        "headline-xl": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "label-md": ["14px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-background font-body-md text-on-background antialiased">
+<!-- SideNavBar -->
+<aside class="flex flex-col fixed left-0 top-0 h-full z-50 py-6 px-4 bg-zinc-50 border-r border-zinc-200 w-64 font-['Manrope'] text-sm font-medium">
+<div class="mb-8 px-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 bg-orange-600 rounded flex items-center justify-center">
+<span class="material-symbols-outlined text-white" data-icon="account_balance">account_balance</span>
+</div>
+<div>
+<h2 class="text-lg font-black text-orange-600 leading-none">Effortless Equity</h2>
+<p class="text-[10px] text-zinc-500 uppercase tracking-widest mt-1">Fintech Solutions</p>
+</div>
+</div>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center gap-3 px-4 py-3 text-zinc-600 hover:bg-zinc-100 transition-all duration-200 ease-in-out rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-orange-600 font-bold border-r-2 border-orange-600 bg-orange-50/50 transition-all duration-200 ease-in-out rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="group">group</span>
+<span>People</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-zinc-600 hover:bg-zinc-100 transition-all duration-200 ease-in-out rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="receipt_long">receipt_long</span>
+<span>Transactions</span>
+</a>
+</nav>
+<div class="mt-auto pt-6">
+<button class="w-full bg-orange-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-orange-700 transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span>
+<span>New Split</span>
+</button>
+</div>
+</aside>
+<!-- TopAppBar -->
+<header class="flex justify-between items-center px-6 py-3 w-full bg-white sticky top-0 z-40 border-b border-zinc-200 ml-64 max-[1024px]:ml-0" style="width: calc(100% - 16rem);">
+<div class="flex items-center gap-4">
+<h1 class="text-xl font-bold tracking-tight text-zinc-900 font-['Manrope']">People &amp; Balances</h1>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative hidden md:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-lg" data-icon="search">search</span>
+<input class="bg-zinc-100 border-none rounded-full pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-orange-500 w-64" placeholder="Search people or groups..." type="text"/>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="ml-64 p-lg min-h-screen">
+<div class="max-w-[1200px] mx-auto space-y-lg">
+<!-- Summary Metric Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+<div class="bg-surface-container-low p-md rounded-xl border border-outline-variant/30 flex flex-col justify-between">
+<div>
+<span class="text-label-md font-label-md text-secondary uppercase">Total Owed To You</span>
+<h3 class="text-headline-lg font-headline-lg text-primary mt-2">$1,240.50</h3>
+</div>
+<p class="text-body-sm text-secondary mt-4 flex items-center gap-1">
+<span class="material-symbols-outlined text-green-600 text-sm" data-icon="trending_up">trending_up</span>
+<span class="text-green-600 font-medium">+12%</span> from last month
+                    </p>
+</div>
+<div class="bg-surface-container-low p-md rounded-xl border border-outline-variant/30 flex flex-col justify-between">
+<div>
+<span class="text-label-md font-label-md text-secondary uppercase">Total You Owe</span>
+<h3 class="text-headline-lg font-headline-lg text-on-surface mt-2">$430.00</h3>
+</div>
+<p class="text-body-sm text-secondary mt-4">Across 4 different people</p>
+</div>
+<div class="bg-surface-container-low p-md rounded-xl border border-outline-variant/30 flex flex-col justify-between">
+<div>
+<span class="text-label-md font-label-md text-secondary uppercase">Active Settlers</span>
+<h3 class="text-headline-lg font-headline-lg text-on-surface mt-2">8 People</h3>
+</div>
+<button class="text-primary font-label-md text-label-md mt-4 text-left hover:underline">View all activity</button>
+</div>
+</div>
+<!-- Header with Actions -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-md">
+<div class="space-y-1">
+<h2 class="text-headline-md font-headline-md">Friends &amp; Connections</h2>
+<p class="text-body-md text-secondary">Manage your financial relationships and group splits.</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="flex items-center gap-2 px-4 py-2 border border-zinc-900 bg-white text-on-background font-bold rounded-lg hover:bg-zinc-50 transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="group_add">group_add</span>
+                        Create Group
+                    </button>
+<button class="flex items-center gap-2 px-4 py-2 border border-primary text-primary font-bold rounded-lg hover:bg-orange-50 transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="group">group</span>
+                        Join Group
+                    </button>
+<button class="flex items-center gap-2 px-4 py-2 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="person_add">person_add</span>
+                        Add Person
+                    </button>
+</div>
+</div>
+<!-- Bento Layout for Groups and Members -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
+<!-- My Groups Section -->
+<div class="lg:col-span-4 space-y-md">
+<div class="flex items-center justify-between">
+<h3 class="text-headline-md font-headline-md text-xl">My Groups</h3>
+<a class="text-primary text-label-sm font-label-sm uppercase" href="#">See All</a>
+</div>
+<div class="grid gap-base">
+<!-- Group Card 1 -->
+<div class="group bg-surface-container-low p-4 rounded-xl border border-outline-variant/30 hover:border-primary/50 transition-all cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-lg bg-orange-100 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+</div>
+<div class="flex-1">
+<h4 class="font-bold text-on-surface">Roommates</h4>
+<p class="text-xs text-secondary">4 members • Active</p>
+</div>
+<button class="material-symbols-outlined text-secondary opacity-0 group-hover:opacity-100 transition-opacity hover:text-error" data-icon="delete">delete</button>
+</div>
+</div>
+<!-- Group Card 2 -->
+<div class="group bg-surface-container-low p-4 rounded-xl border border-outline-variant/30 hover:border-primary/50 transition-all cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
+<span class="material-symbols-outlined" data-icon="flight_takeoff">flight_takeoff</span>
+</div>
+<div class="flex-1">
+<h4 class="font-bold text-on-surface">Trip to Tokyo</h4>
+<p class="text-xs text-secondary">6 members • Upcoming</p>
+</div>
+<button class="material-symbols-outlined text-secondary opacity-0 group-hover:opacity-100 transition-opacity hover:text-error" data-icon="delete">delete</button>
+</div>
+</div>
+<!-- Group Card 3 -->
+<div class="group bg-surface-container-low p-4 rounded-xl border border-outline-variant/30 hover:border-primary/50 transition-all cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-600">
+<span class="material-symbols-outlined" data-icon="family_history">family_history</span>
+</div>
+<div class="flex-1">
+<h4 class="font-bold text-on-surface">Family</h4>
+<p class="text-xs text-secondary">8 members • Active</p>
+</div>
+<button class="material-symbols-outlined text-secondary opacity-0 group-hover:opacity-100 transition-opacity hover:text-error" data-icon="delete">delete</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Members List Table -->
+<div class="lg:col-span-8 bg-surface-container-lowest rounded-xl border border-outline-variant/30 overflow-hidden">
+<div class="px-md py-4 border-b border-surface-container">
+<h3 class="text-headline-md font-headline-md text-xl">Member List</h3>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full border-collapse text-left">
+<thead>
+<tr class="bg-surface-container-low">
+<th class="px-md py-3 font-label-md text-label-md text-secondary uppercase">Member</th>
+<th class="px-md py-3 font-label-md text-label-md text-secondary uppercase">Status</th>
+<th class="px-md py-3 font-label-md text-label-md text-secondary uppercase">Balance</th>
+<th class="px-md py-3 font-label-md text-label-md text-secondary uppercase text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-md py-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-zinc-200 overflow-hidden">
+<img alt="Sarah Chen" data-alt="close-up portrait of a professional woman with dark hair and a confident smile against a neutral studio background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA9m-SWvc4i6lH5KelC0dqJARBCxX9B78UwpcuvXiMXoNtzEB6xHQ06YF3BUCcjPGsi-fH8zbBRrs3bBuApxhQsTNnLgrogwTRcc0r-hZJKMcf9mrWJWcYyGM6vY8-iiOcDxJzGwLCtD22SP1X6ugeS8tdeX5wHw-B482znw4oismpI2XINaUZsyFMaERZS6kyF9k2EV3kFLKsTRe5JR7etilf1tU7QnNTp9D1cuZ8Mw4DjzIEthCBYG0Pdav_VJETe0khlZdX4MWY"/>
+</div>
+<div>
+<div class="font-bold text-on-surface">Sarah Chen</div>
+<div class="text-xs text-secondary">Roommates</div>
+</div>
+</div>
+</td>
+<td class="px-md py-4">
+<span class="inline-flex items-center px-2 py-1 rounded-full text-[10px] font-bold uppercase bg-green-100 text-green-700">Settled</span>
+</td>
+<td class="px-md py-4 font-medium text-secondary">$0.00</td>
+<td class="px-md py-4 text-right"><button class="p-1 text-zinc-400 hover:text-error transition-colors"><span class="material-symbols-outlined" data-icon="delete">delete</span></button></td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-md py-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-zinc-200 overflow-hidden">
+<img alt="Marcus Thompson" data-alt="headshot of a stylish young man with glasses and a friendly expression in outdoor natural light" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAZZVU6gA_5K1EvImP0Jt9J9J4i8ONisEESk2L68SdXj37TQ0vbTAV8VpUmc4ooWDw1nbiGoeU_uMiUQzxcwhTcWb2JF3yB2udHsEeVqVxoqCU_cU-GjiGE8catrN0xUyTwdF_MZPYnCVH9cjMW5EQnsXR7bKgtzVkEjnuF43EMCCG6OAUVldMoP6YaANl9o07hYCGb3tjQh_u2Q32Gu6BScWzWp-N7MxzoD8BSTnUTHKA5hEc7Vld80RnTG1BmZcmrw7YfAAH6ZDE"/>
+</div>
+<div>
+<div class="font-bold text-on-surface">Marcus Thompson</div>
+<div class="text-xs text-secondary">Trip to Tokyo</div>
+</div>
+</div>
+</td>
+<td class="px-md py-4">
+<span class="inline-flex items-center px-2 py-1 rounded-full text-[10px] font-bold uppercase bg-orange-100 text-orange-700">Pending</span>
+</td>
+<td class="px-md py-4 font-bold text-primary">+$450.00</td>
+<td class="px-md py-4 text-right"><button class="p-1 text-zinc-400 hover:text-error transition-colors"><span class="material-symbols-outlined" data-icon="delete">delete</span></button></td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-md py-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-zinc-200 overflow-hidden">
+<img alt="Elena Rodriguez" data-alt="modern professional woman in business casual attire smiling in a bright office hallway" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBx-p-bKDsvmaC0SkhysiafXOmsMK43mfycMLLvykzw4ZjzgB5xYy9XHSrb5ztlSwAQCDdxFbKkBtCl03Tm92CCODYMARzGboGDvf4o_59JZJEcJUsuBuCIaYvDQn4BS0nfzRY0RNWATW3lxfHFxYkDd2KelCr5AmQOAVRM5xk-F7PlHK-eI9sxo-djosRKZn5DDj6V9pRMKEXCghKA45lxh8PXEBm0raVbTiuw1bsxVcrsGGD7sWjUXEjD-bHwztYQcRswoEsEWSg"/>
+</div>
+<div>
+<div class="font-bold text-on-surface">Elena Rodriguez</div>
+<div class="text-xs text-secondary">Family</div>
+</div>
+</div>
+</td>
+<td class="px-md py-4">
+<span class="inline-flex items-center px-2 py-1 rounded-full text-[10px] font-bold uppercase bg-zinc-100 text-zinc-600">Reviewing</span>
+</td>
+<td class="px-md py-4 font-bold text-on-surface">-$120.00</td>
+<td class="px-md py-4 text-right"><button class="p-1 text-zinc-400 hover:text-error transition-colors"><span class="material-symbols-outlined" data-icon="delete">delete</span></button></td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-md py-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-zinc-200 overflow-hidden">
+<img alt="David Park" data-alt="relaxed portrait of a young male professional in a neutral environment with soft overhead lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCtd2_8NFHIk6dXuH6YdoRSDfqIdXy6dudKgeHYKm1ynV7bGc8se41OOVcqDQu4cIIRGgzK5ZUH753WUkDL1IrBdbo1Rw32x1ZS3Tu2tq05XbEZYBLup0b5Rq2ErsTguWQwqSYtpDEQZu0z4OmeaH8Y1LcHolHTeYWgOMg8u0ol-iVdcT-VlyJoxVom7J5v_EEb8JyfhsFBvIzlbWFYbT2PPWcyJL12kFviD-PqVjSSUjRd_r5ed549mL7XnyUHBFbrK6H5stqGL-s"/>
+</div>
+<div>
+<div class="font-bold text-on-surface">David Park</div>
+<div class="text-xs text-secondary">Trip to Tokyo</div>
+</div>
+</div>
+</td>
+<td class="px-md py-4">
+<span class="inline-flex items-center px-2 py-1 rounded-full text-[10px] font-bold uppercase bg-orange-100 text-orange-700">Pending</span>
+</td>
+<td class="px-md py-4 font-bold text-primary">+$790.50</td>
+<td class="px-md py-4 text-right"><button class="p-1 text-zinc-400 hover:text-error transition-colors"><span class="material-symbols-outlined" data-icon="delete">delete</span></button></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

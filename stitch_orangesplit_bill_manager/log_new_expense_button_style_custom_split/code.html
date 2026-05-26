@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Kinetic - Log New Expense</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#f5f3f3",
+            "tertiary-container": "#939495",
+            "surface-dim": "#dbdad9",
+            "on-tertiary-fixed-variant": "#454748",
+            "primary-container": "#ff5f00",
+            "on-background": "#1b1c1c",
+            "outline": "#8f7065",
+            "surface-variant": "#e4e2e2",
+            "secondary": "#5f5e5f",
+            "background": "#fbf9f8",
+            "surface-container-highest": "#e4e2e2",
+            "inverse-surface": "#303031",
+            "primary-fixed": "#ffdbce",
+            "primary-fixed-dim": "#ffb599",
+            "primary": "#a63b00",
+            "outline-variant": "#e4bfb1",
+            "on-primary-fixed-variant": "#7f2b00",
+            "inverse-primary": "#ffb599",
+            "on-secondary-fixed-variant": "#474647",
+            "on-error": "#ffffff",
+            "tertiary-fixed": "#e2e2e3",
+            "secondary-fixed": "#e5e2e3",
+            "error": "#ba1a1a",
+            "on-error-container": "#93000a",
+            "on-tertiary": "#ffffff",
+            "secondary-container": "#e2dfe0",
+            "on-surface": "#1b1c1c",
+            "tertiary-fixed-dim": "#c6c6c7",
+            "on-secondary-container": "#636263",
+            "error-container": "#ffdad6",
+            "surface-bright": "#fbf9f8",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#370e00",
+            "surface": "#fbf9f8",
+            "on-secondary": "#ffffff",
+            "on-primary-container": "#531a00",
+            "surface-tint": "#a63b00",
+            "inverse-on-surface": "#f2f0f0",
+            "surface-container-lowest": "#ffffff",
+            "surface-container": "#efeded",
+            "on-secondary-fixed": "#1b1b1c",
+            "on-tertiary-fixed": "#1a1c1d",
+            "secondary-fixed-dim": "#c8c6c7",
+            "surface-container-high": "#e9e8e7",
+            "on-surface-variant": "#5b4137",
+            "tertiary": "#5d5e60",
+            "on-tertiary-container": "#2b2d2e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "sm": "12px",
+            "lg": "48px",
+            "md": "24px",
+            "container-max": "1200px",
+            "xs": "4px",
+            "gutter": "24px",
+            "xl": "80px",
+            "base": "8px"
+          },
+          "fontFamily": {
+            "headline-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "body-lg": ["Inter"],
+            "headline-xl": ["Manrope"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+            "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+            "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+            "headline-xl": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+            "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+            "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+            "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+            "label-md": ["14px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #e4e2e2;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="bg-surface font-body-md text-on-surface">
+<!-- Background Canvas (Simulating Dashboard) -->
+<div class="fixed inset-0 z-0 overflow-hidden pointer-events-none opacity-20 flex flex-wrap gap-md p-lg">
+<div class="w-full max-w-container-max mx-auto grid grid-cols-12 gap-gutter">
+<div class="col-span-8 space-y-md">
+<div class="h-48 bg-surface-container rounded-xl"></div>
+<div class="h-96 bg-surface-container-high rounded-xl"></div>
+</div>
+<div class="col-span-4 space-y-md">
+<div class="h-96 bg-surface-container rounded-xl"></div>
+</div>
+</div>
+</div>
+<!-- Modal Overlay -->
+<div class="fixed inset-0 z-[100] flex items-center justify-center p-md backdrop-blur-md bg-black/10">
+<!-- Modal Container -->
+<div class="bg-surface-container-lowest w-full max-w-[720px] rounded-xl shadow-[0px_20px_50px_rgba(0,0,0,0.15)] overflow-hidden flex flex-col max-h-[95vh]">
+<!-- Header -->
+<header class="flex items-center justify-between px-md py-md border-b border-surface-variant">
+<h1 class="font-headline-md text-headline-md text-on-surface">Log New Expense</h1>
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-on-surface" data-icon="close">close</span>
+</button>
+</header>
+<!-- Scrollable Content -->
+<div class="flex-1 overflow-y-auto p-md custom-scrollbar space-y-lg">
+<!-- Split Type Toggle -->
+<div class="flex p-1 bg-surface-container-high rounded-lg w-fit">
+<button class="px-md py-xs rounded-md text-label-md text-secondary hover:text-on-surface transition-colors">Split Equally</button>
+<button class="px-md py-xs rounded-md text-label-md bg-white shadow-sm text-on-surface font-bold">Custom Split</button>
+</div>
+<!-- Section 1: Itemized List -->
+<section class="space-y-md">
+<div class="flex items-center justify-between">
+<h2 class="font-label-md text-label-md uppercase text-secondary tracking-widest">Itemized Details</h2>
+<button class="flex items-center gap-xs text-primary font-label-md font-bold hover:opacity-80 transition-opacity">
+<span class="material-symbols-outlined text-[20px]" data-icon="add_circle" data-weight="fill" style="font-variation-settings: 'FILL' 1;">add_circle</span>
+              Add Item
+            </button>
+</div>
+<div class="space-y-sm">
+<!-- Table Header (Labels) -->
+<div class="grid grid-cols-12 gap-sm px-base">
+<div class="col-span-4"><span class="font-label-sm text-label-sm text-secondary">Item Name</span></div>
+<div class="col-span-5"><span class="font-label-sm text-label-sm text-secondary">Split Between</span></div>
+<div class="col-span-2 text-right"><span class="font-label-sm text-label-sm text-secondary">Amount ($)</span></div>
+<div class="col-span-1"></div>
+</div>
+<!-- Row 1 -->
+<div class="grid grid-cols-12 gap-sm items-start bg-surface-container-low p-sm rounded-lg group">
+<div class="col-span-4 pt-xs">
+<input class="w-full bg-transparent border-none focus:ring-0 font-body-md p-0 placeholder:text-surface-dim font-medium" placeholder="What was it for?" type="text" value="Dinner at Rosso"/>
+</div>
+<div class="col-span-5 space-y-sm">
+<div class="flex items-center justify-between px-xs">
+<span class="text-[10px] uppercase font-bold text-secondary tracking-wider">Split with:</span>
+<div class="flex gap-2">
+<button class="text-[10px] text-primary font-bold hover:underline">Select All</button>
+<button class="text-[10px] text-secondary font-bold hover:underline">None</button>
+</div>
+</div>
+<!-- Grid Toggles -->
+<div class="grid grid-cols-2 gap-2">
+<button class="flex items-center gap-2 p-2 rounded-lg border-2 border-primary-container bg-white text-left transition-all group/btn">
+<span class="material-symbols-outlined text-[20px] text-primary-container" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-body-sm font-medium text-on-surface">Alex (You)</span>
+</button>
+<button class="flex items-center gap-2 p-2 rounded-lg border-2 border-primary-container bg-white text-left transition-all group/btn">
+<span class="material-symbols-outlined text-[20px] text-primary-container" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-body-sm font-medium text-on-surface">Sarah</span>
+</button>
+<button class="flex items-center gap-2 p-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-left hover:border-secondary transition-all group/btn">
+<span class="material-symbols-outlined text-[20px] text-secondary">radio_button_unchecked</span>
+<span class="text-body-sm text-secondary">James</span>
+</button>
+<button class="flex items-center gap-2 p-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-left hover:border-secondary transition-all group/btn">
+<span class="material-symbols-outlined text-[20px] text-secondary">radio_button_unchecked</span>
+<span class="text-body-sm text-secondary">Chloe</span>
+</button>
+</div>
+</div>
+<div class="col-span-2 flex items-center justify-end pt-xs">
+<span class="text-secondary font-body-md mr-1">$</span>
+<input class="w-full bg-transparent border-none focus:ring-0 font-body-md p-0 text-right font-medium [appearance:textfield] [&amp;::-webkit-outer-spin-button]:appearance-none [&amp;::-webkit-inner-spin-button]:appearance-none" placeholder="0.00" type="number" value="142.50"/>
+</div>
+<div class="col-span-1 flex justify-end pt-xs">
+<button class="text-surface-dim hover:text-error transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="delete">delete</span>
+</button>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="grid grid-cols-12 gap-sm items-start bg-surface-container-low p-sm rounded-lg group">
+<div class="col-span-4 pt-xs">
+<input class="w-full bg-transparent border-none focus:ring-0 font-body-md p-0 placeholder:text-surface-dim font-medium" placeholder="What was it for?" type="text" value="Drinks &amp; Appetizers"/>
+</div>
+<div class="col-span-5 space-y-sm">
+<div class="flex items-center justify-between px-xs">
+<span class="text-[10px] uppercase font-bold text-secondary tracking-wider">Split with:</span>
+<div class="flex gap-2">
+<button class="text-[10px] text-primary font-bold hover:underline">Select All</button>
+<button class="text-[10px] text-secondary font-bold hover:underline">None</button>
+</div>
+</div>
+<!-- Grid Toggles -->
+<div class="grid grid-cols-2 gap-2">
+<button class="flex items-center gap-2 p-2 rounded-lg border-2 border-primary-container bg-white text-left transition-all group/btn">
+<span class="material-symbols-outlined text-[20px] text-primary-container" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-body-sm font-medium text-on-surface">Alex (You)</span>
+</button>
+<button class="flex items-center gap-2 p-2 rounded-lg border-2 border-primary-container bg-white text-left transition-all group/btn">
+<span class="material-symbols-outlined text-[20px] text-primary-container" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-body-sm font-medium text-on-surface">Sarah</span>
+</button>
+<button class="flex items-center gap-2 p-2 rounded-lg border-2 border-primary-container bg-white text-left transition-all group/btn">
+<span class="material-symbols-outlined text-[20px] text-primary-container" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-body-sm font-medium text-on-surface">James</span>
+</button>
+<button class="flex items-center gap-2 p-2 rounded-lg border-2 border-primary-container bg-white text-left transition-all group/btn">
+<span class="material-symbols-outlined text-[20px] text-primary-container" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-body-sm font-medium text-on-surface">Chloe</span>
+</button>
+</div>
+</div>
+<div class="col-span-2 flex items-center justify-end pt-xs">
+<span class="text-secondary font-body-md mr-1">$</span>
+<input class="w-full bg-transparent border-none focus:ring-0 font-body-md p-0 text-right font-medium [appearance:textfield] [&amp;::-webkit-outer-spin-button]:appearance-none [&amp;::-webkit-inner-spin-button]:appearance-none" placeholder="0.00" type="number" value="45.00"/>
+</div>
+<div class="col-span-1 flex justify-end pt-xs">
+<button class="text-surface-dim hover:text-error transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="delete">delete</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 2: Total -->
+<section class="bg-surface-container-highest p-md rounded-xl flex items-center justify-between">
+<div class="space-y-xs">
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-wider">Total Amount</span>
+<div class="font-headline-lg text-headline-lg text-on-surface">$187.50</div>
+</div>
+<div class="p-base bg-white/50 rounded-lg">
+<span class="material-symbols-outlined text-primary text-[32px]" data-icon="calculate" style="font-variation-settings: 'FILL' 1;">calculate</span>
+</div>
+</section>
+<!-- Section 3: Selectors -->
+<section class="grid grid-cols-1 md:grid-cols-2 gap-md">
+<div class="space-y-xs">
+<label class="font-label-sm text-label-sm text-secondary ml-1">Which group?</label>
+<div class="relative">
+<select class="w-full bg-white border border-surface-variant rounded-lg py-sm pl-md pr-xl appearance-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all font-body-md text-on-surface">
+<option>Roommates</option>
+<option>Travel</option>
+<option>Weekend Brunch</option>
+<option>Office Perks</option>
+</select>
+<span class="material-symbols-outlined absolute right-md top-1/2 -translate-y-1/2 pointer-events-none text-secondary" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+<div class="space-y-xs">
+<label class="font-label-sm text-label-sm text-secondary ml-1">Who paid?</label>
+<div class="relative">
+<select class="w-full bg-white border border-surface-variant rounded-lg py-sm pl-md pr-xl appearance-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all font-body-md text-on-surface">
+<option>Me (Alex)</option>
+<option>Jordan Miller</option>
+<option>Sarah Chen</option>
+<option>Taylor Swift</option>
+</select>
+<span class="material-symbols-outlined absolute right-md top-1/2 -translate-y-1/2 pointer-events-none text-secondary" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+</section>
+</div>
+<!-- Footer -->
+<footer class="p-md border-t border-surface-variant flex items-center justify-end gap-md bg-surface-container-low">
+<button class="px-md py-sm rounded-lg font-label-md text-secondary hover:bg-surface-variant transition-colors">
+          Cancel
+        </button>
+<button class="px-xl py-sm bg-primary-container text-white rounded-lg font-label-md font-bold shadow-lg shadow-primary-container/20 hover:opacity-90 active:scale-95 transition-all">
+          Save Expense
+        </button>
+</footer>
+</div>
+</div>
+<!-- Decorative Identity Elements -->
+<div class="fixed top-md left-md flex items-center gap-sm opacity-30 select-none">
+<div class="w-8 h-8 bg-primary-container rounded-lg flex items-center justify-center">
+<span class="text-white font-extrabold text-lg">K</span>
+</div>
+<span class="font-headline-md text-on-surface tracking-tighter">Kinetic</span>
+</div>
+</body></html>

@@ -1,0 +1,211 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useGroups } from '../../context/GroupsContext'
+import { useAuth } from '../../context/AuthContext'
+import { useBills } from '../../context/BillsContext'
+import { formatPHP, truncate } from '../../lib/constants'
+import CreateGroupModal from '../../components/groups/CreateGroupModal'
+import JoinGroupModal from '../../components/groups/JoinGroupModal'
+
+export default function GroupsPage() {
+  const { user } = useAuth()
+  const { groups, loading, fetchGroups } = useGroups()
+  const { bills, userBalances, fetchUserBills, fetchUserBalances } = useBills()
+  const navigate = useNavigate()
+
+  const [showCreate, setShowCreate] = useState(false)
+  const [showJoin, setShowJoin] = useState(false)
+
+  useEffect(() => {
+    fetchGroups()
+    if (user?.id) {
+      fetchUserBills(user.id)
+      fetchUserBalances(user.id)
+    }
+  }, [fetchGroups, fetchUserBills, fetchUserBalances, user])
+
+  function handleGroupCreated(group) {
+    navigate(`/groups/${group.id}`)
+  }
+
+  function handleGroupJoined(group) {
+    navigate(`/groups/${group.id}`)
+  }
+
+  return (
+    <div className="grp-page animate-fade-in">
+
+      {/* ── Header card ── */}
+      <div className="db-card grp-header-card">
+        <div className="grp-header-inner">
+          <div>
+            <p className="db-eyebrow">Collaboration hub</p>
+            <h2 className="grp-title">Groups &amp; People</h2>
+            <p className="grp-subtitle">
+              Build your expense circles for barkada dinners, house bills, and trips.
+              Invite people quickly, then keep every shared cost tied to the right group.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* ── 3 stat cards ── */}
+      <div className="grp-stats-grid">
+        {/* Active Groups */}
+        <div className="db-card grp-stat-card animate-slide-up" style={{ animationDelay: '0ms' }}>
+          <div className="db-stat-top">
+            <span className="db-stat-label">Active Groups</span>
+            <span className="material-symbols-outlined db-stat-icon">groups</span>
+          </div>
+          <div className="db-stat-bottom">
+            <h3 className="db-stat-value">{groups.length}</h3>
+          </div>
+        </div>
+
+        {/* Total Owed To You */}
+        <div className="db-card grp-stat-card animate-slide-up" style={{ animationDelay: '70ms' }}>
+          <div className="db-stat-top">
+            <span className="db-stat-label">Total Owed To You</span>
+            <span className="material-symbols-outlined db-stat-icon db-stat-icon--accent">payments</span>
+          </div>
+          <div className="db-stat-bottom">
+            <h3 className="db-stat-value db-stat-value--accent">
+              {formatPHP(userBalances.youAreOwed)}
+            </h3>
+            <p className="db-stat-sub">Across all groups</p>
+          </div>
+        </div>
+
+        {/* Total You Owe */}
+        <div className="db-card grp-stat-card animate-slide-up" style={{ animationDelay: '140ms' }}>
+          <div className="db-stat-top">
+            <span className="db-stat-label">Total You Owe</span>
+            <span className="material-symbols-outlined db-stat-icon">account_balance_wallet</span>
+          </div>
+          <div className="db-stat-bottom">
+            <h3 className="db-stat-value">{formatPHP(userBalances.youOwe)}</h3>
+            <p className="db-stat-sub">Net across all groups</p>
+          </div>
+        </div>
+      </div>
+
+      {/* ── My Groups card ── */}
+      <div className="db-card grp-list-card">
+        <div className="grp-list-header">
+          <div>
+            <h3 className="db-section-title">My Groups</h3>
+            <p className="grp-list-subtitle">
+              {groups.length === 0
+                ? 'No groups yet'
+                : `${groups.length} group${groups.length > 1 ? 's' : ''} linked to @${user?.username || 'you'}`}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <button onClick={() => setShowJoin(true)} className="db-btn-outline grp-new-btn flex items-center gap-1.5" style={{ background: '#fff' }}>
+              <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>link</span>
+              <span className="hidden sm:inline">Join via Code</span>
+              <span className="inline sm:hidden">Join</span>
+            </button>
+            <button onClick={() => setShowCreate(true)} className="db-btn-primary grp-new-btn flex items-center gap-1.5">
+              <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>add</span>
+              <span className="hidden sm:inline">Create Group</span>
+              <span className="inline sm:hidden">Create</span>
+            </button>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="db-loading"><div className="db-spinner" /></div>
+        ) : groups.length === 0 ? (
+          <div className="db-empty-state">
+            <div className="db-empty-icon-wrap">
+              <span className="material-symbols-outlined db-empty-icon">group_add</span>
+            </div>
+            <h5 className="db-empty-heading">No groups yet</h5>
+            <p className="db-empty-sub">
+              Create a group for roommates, family, or a trip, or join an existing one with an invite code. Your shared bills will stay organised per circle.
+            </p>
+          </div>
+        ) : (
+          <div className="grp-list-body">
+            {groups.map((group, index) => (
+              <GroupRow
+                key={group.id}
+                group={group}
+                bills={bills}
+                currentUserId={user?.id}
+                index={index}
+                onClick={() => navigate(`/groups/${group.id}`)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <CreateGroupModal
+        isOpen={showCreate}
+        onClose={() => setShowCreate(false)}
+        onSuccess={handleGroupCreated}
+      />
+      <JoinGroupModal
+        isOpen={showJoin}
+        onClose={() => setShowJoin(false)}
+        onSuccess={handleGroupJoined}
+      />
+    </div>
+  )
+}
+
+function GroupRow({ group, bills, currentUserId, index, onClick }) {
+  const isOwner = group.owner_id === currentUserId
+  const billCount = bills.filter((b) => b.group_id === group.id).length
+
+  return (
+    <button
+      onClick={onClick}
+      className="grp-row animate-slide-up"
+      style={{ animationDelay: `${index * 50}ms` }}
+    >
+      {/* Icon */}
+      <div
+        className="grp-row-avatar"
+        style={{ backgroundColor: (group.iconColor || '#ff5f00') + '22' }}
+      >
+        <span
+          className="material-symbols-outlined"
+          style={{ color: group.iconColor || '#ff5f00', fontSize: '22px' }}
+        >
+          {group.icon || 'group'}
+        </span>
+      </div>
+
+      {/* Info */}
+      <div className="grp-row-info">
+        <div className="grp-row-name-row">
+          <span className="grp-row-name">{truncate(group.name, 28)}</span>
+          {isOwner && <span className="grp-row-badge">Owner</span>}
+          {group.pin && (
+            <span className="material-symbols-outlined grp-row-lock" title="PIN protected">lock</span>
+          )}
+        </div>
+        <p className="grp-row-code">
+          Code&nbsp;<span className="grp-row-code-val">{group.code}</span>
+        </p>
+      </div>
+
+      {/* Stats */}
+      <div className="grp-row-meta">
+        <div className="grp-row-meta-item">
+          <span className="grp-row-meta-label">Bills</span>
+          <span className="grp-row-meta-val">{billCount} logged</span>
+        </div>
+        <div className="grp-row-meta-item">
+          <span className="grp-row-meta-label">Balance</span>
+          <span className="grp-row-meta-val">{formatPHP(0)}</span>
+        </div>
+      </div>
+
+      <span className="material-symbols-outlined grp-row-chevron">chevron_right</span>
+    </button>
+  )
+}
