@@ -22,7 +22,7 @@ import Modal from '../../components/ui/Modal'
 export default function GroupDetailPage() {
   const { groupId } = useParams()
   const { user } = useAuth()
-  const { groups, removeMember, deleteGroup } = useGroups()
+  const { groups, removeMember, deleteGroup, leaveGroup } = useGroups()
   const { bills, groupBalances, fetchBills, fetchGroupBalances } = useBills()
   const navigate = useNavigate()
 
@@ -44,6 +44,7 @@ export default function GroupDetailPage() {
 
   // New layout states
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false)
   const [showEditGroup, setShowEditGroup] = useState(false)
   const [showPin, setShowPin] = useState(false)
   const [showRemovedModal, setShowRemovedModal] = useState(false)
@@ -162,6 +163,17 @@ export default function GroupDetailPage() {
     setOperatingPerson(true)
     try {
       await deleteGroup(groupId)
+      navigate('/groups')
+    } catch (err) {
+      alert(err.message)
+      setOperatingPerson(false)
+    }
+  }
+
+  async function handleLeaveGroup() {
+    setOperatingPerson(true)
+    try {
+      await leaveGroup(groupId)
       navigate('/groups')
     } catch (err) {
       alert(err.message)
@@ -360,7 +372,7 @@ export default function GroupDetailPage() {
             Invite
           </button>
 
-          {isOwner && (
+          {isOwner ? (
             <button
               onClick={() => setShowDeleteConfirm(true)}
               className="db-btn-outline w-full sm:w-auto justify-center"
@@ -368,6 +380,15 @@ export default function GroupDetailPage() {
             >
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>delete</span>
               Delete Group
+            </button>
+          ) : (
+            <button
+              onClick={() => setShowLeaveConfirm(true)}
+              className="db-btn-outline w-full sm:w-auto justify-center"
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-error)', borderColor: 'rgba(186,26,26,0.3)', background: 'transparent' }}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>logout</span>
+              Leave Group
             </button>
           )}
         </div>
@@ -754,6 +775,27 @@ export default function GroupDetailPage() {
               style={{ width: '100%' }}
             >
               Go to Dashboard
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Leave Group Confirm Modal */}
+      <Modal isOpen={showLeaveConfirm} onClose={() => setShowLeaveConfirm(false)} title="Leave Group" size="sm">
+        <div className="modal-content" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <p style={{ fontSize: '14px', color: 'var(--color-on-surface)', lineHeight: '1.5' }}>
+            Are you sure you want to leave the group <strong>{group?.name}</strong>?<br /><br />
+            You will no longer be able to log expenses or view balances in this circle.
+          </p>
+          <div className="modal-actions" style={{ justifyContent: 'flex-end', marginTop: '0px' }}>
+            <button
+              type="button"
+              onClick={handleLeaveGroup}
+              className="modal-btn-primary"
+              style={{ background: 'var(--color-error)', color: '#fff', width: '100%' }}
+              disabled={operatingPerson}
+            >
+              {operatingPerson ? 'Leaving...' : 'Leave Group'}
             </button>
           </div>
         </div>
