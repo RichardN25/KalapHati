@@ -10,12 +10,31 @@ import JoinGroupModal from '../../components/groups/JoinGroupModal'
 
 export default function DashboardPage() {
   const { user } = useAuth()
-  const { groups, loading: groupsLoading, fetchGroups } = useGroups()
+  const { groups, loading: groupsLoading, fetchGroups, joinGroup } = useGroups()
   const { bills, userBalances, fetchUserBills, fetchUserBalances } = useBills()
   const navigate = useNavigate()
 
   const [showCreate, setShowCreate] = useState(false)
   const [showJoin, setShowJoin] = useState(false)
+
+  // Handle auto-joining group if there's a pending invite code in sessionStorage
+  useEffect(() => {
+    if (!user?.id) return
+
+    const pendingCode = sessionStorage.getItem('pending_join_code')
+    if (pendingCode) {
+      sessionStorage.removeItem('pending_join_code')
+      async function autoJoin() {
+        try {
+          const group = await joinGroup(pendingCode)
+          navigate(`/groups/${group.id}`, { replace: true })
+        } catch (err) {
+          console.error('Failed to auto-join pending group:', err)
+        }
+      }
+      autoJoin()
+    }
+  }, [user, joinGroup, navigate])
 
   useEffect(() => {
     fetchGroups()

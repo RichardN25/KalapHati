@@ -46,6 +46,7 @@ export default function GroupDetailPage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [showEditGroup, setShowEditGroup] = useState(false)
   const [showPin, setShowPin] = useState(false)
+  const [showRemovedModal, setShowRemovedModal] = useState(false)
 
   // Edit group form states
   const [editForm, setEditForm] = useState({ name: '', pin: '', icon: '', iconColor: '' })
@@ -65,14 +66,22 @@ export default function GroupDetailPage() {
       setGroup(groupData)
 
       const { data: memberData } = await db.getGroupMembers(groupId)
-      setMembers(memberData || [])
+      const memberList = memberData || []
+      setMembers(memberList)
+
+      if (user?.id) {
+        const isStillMember = memberList.some((m) => m.user_id === user.id)
+        if (!isStillMember) {
+          setShowRemovedModal(true)
+        }
+      }
 
       await fetchBills(groupId)
       await fetchGroupBalances(groupId)
     } finally {
       if (showLoadingSpinner) setLoading(false)
     }
-  }, [groupId, navigate, fetchBills, fetchGroupBalances])
+  }, [groupId, navigate, fetchBills, fetchGroupBalances, user])
 
   // Load group + members on mount/groupId change
   useEffect(() => {
@@ -726,6 +735,25 @@ export default function GroupDetailPage() {
               disabled={operatingPerson}
             >
               {operatingPerson ? 'Deleting...' : 'Delete Forever'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Removed from Group Modal */}
+      <Modal isOpen={showRemovedModal} onClose={() => navigate('/dashboard', { replace: true })} title="Access Removed" size="sm">
+        <div className="modal-content" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <p style={{ fontSize: '15px', color: 'var(--color-on-surface-variant)', lineHeight: '1.5' }}>
+            You have been removed from the group <strong>{group?.name || 'this group'}</strong>. You no longer have access to its details, transactions, and balances.
+          </p>
+          <div className="modal-actions" style={{ marginTop: '0px' }}>
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard', { replace: true })}
+              className="modal-btn-primary"
+              style={{ width: '100%' }}
+            >
+              Go to Dashboard
             </button>
           </div>
         </div>
