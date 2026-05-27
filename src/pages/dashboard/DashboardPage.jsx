@@ -10,7 +10,7 @@ import JoinGroupModal from '../../components/groups/JoinGroupModal'
 
 export default function DashboardPage() {
   const { user } = useAuth()
-  const { groups, loading: groupsLoading, fetchGroups, joinGroup } = useGroups()
+  const { groups, loading: groupsLoading, fetchGroups, joinGroup, favorites } = useGroups()
   const { bills, userBalances, fetchUserBills, fetchUserBalances } = useBills()
   const navigate = useNavigate()
 
@@ -115,6 +115,15 @@ export default function DashboardPage() {
       tone: balanceTone,
     },
   ]
+  const favGroups = groups
+    .filter((g) => favorites?.includes(g.id))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+
+  const displayedFavGroups = favGroups.slice(0, 3)
+  const missingFavCount = 3 - displayedFavGroups.length
+
+  const displayedBills = bills.slice(0, 3)
+  const missingBillsCount = 3 - displayedBills.length
 
   return (
     <div className="db-page animate-fade-in">
@@ -173,12 +182,15 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      {/* ── Row 3: My Groups + Recent Activity ── */}
+      {/* ── Row 3: Favorite Groups + Recent Activity ── */}
       <div className="db-bottom-row">
-        {/* My Groups */}
+        {/* Favorite Groups */}
         <div className="db-card db-groups-card">
           <div className="db-section-header">
-            <h4 className="db-section-title">My Groups</h4>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+              <h4 className="db-section-title">Favorite Groups</h4>
+              <span style={{ fontSize: '11px', color: 'var(--color-secondary)', fontWeight: '400', opacity: 0.8 }}>(Up to 3 shown)</span>
+            </div>
             {groups.length > 0 && (
               <button onClick={() => navigate('/groups')} className="db-see-all">See All</button>
             )}
@@ -188,29 +200,9 @@ export default function DashboardPage() {
             <div className="db-loading">
               <div className="db-spinner" />
             </div>
-          ) : groups.length === 0 ? (
-            <div className="db-empty-state">
-              <div className="db-empty-icon-wrap">
-                <span className="material-symbols-outlined db-empty-icon">group_add</span>
-              </div>
-              <h5 className="db-empty-heading">No groups yet</h5>
-              <p className="db-empty-sub">
-                Create a new group to start splitting bills, or join an existing one with a code or invite link.
-              </p>
-              <div className="db-empty-actions">
-                <button onClick={() => setShowJoin(true)} className="db-btn-outline">
-                  <span className="material-symbols-outlined">link</span>
-                  Join via Code
-                </button>
-                <button onClick={() => setShowCreate(true)} className="db-btn-primary">
-                  <span className="material-symbols-outlined">add</span>
-                  Create Group
-                </button>
-              </div>
-            </div>
           ) : (
             <div className="db-group-list">
-              {groups.slice(0, 4).map((group) => (
+              {displayedFavGroups.map((group) => (
                 <button
                   key={group.id}
                   onClick={() => navigate(`/groups/${group.id}`)}
@@ -236,13 +228,60 @@ export default function DashboardPage() {
                   <span className="material-symbols-outlined db-group-chevron">chevron_right</span>
                 </button>
               ))}
-              {groups.length > 4 && (
-                <div className="db-view-more">
-                  <button onClick={() => navigate('/groups')} className="db-see-all">
-                    View all {groups.length} groups
-                  </button>
-                </div>
-              )}
+
+              {/* Render placeholders if less than 3 */}
+              {Array.from({ length: missingFavCount }).map((_, i) => {
+                const isFirst = i === 0 && displayedFavGroups.length === 0
+                return (
+                  <div
+                    key={`fav-placeholder-${i}`}
+                    className="db-group-item placeholder"
+                    style={{
+                      opacity: 0.35,
+                      cursor: 'default',
+                      pointerEvents: 'none',
+                      borderTop: i === 0 && displayedFavGroups.length === 0 ? 'none' : '1px solid var(--color-surface-container)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '14px',
+                      width: '100%',
+                      boxSizing: 'border-box'
+                    }}
+                  >
+                    <div
+                      className="db-group-avatar"
+                      style={{
+                        backgroundColor: 'var(--color-surface-container)',
+                        border: '1px dashed var(--color-outline-variant)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                    >
+                      <span className="material-symbols-outlined" style={{ color: 'var(--color-secondary)', fontSize: '20px' }}>
+                        favorite_border
+                      </span>
+                    </div>
+                    <div className="db-group-info" style={{ flex: 1 }}>
+                      {isFirst ? (
+                        <>
+                          <p className="db-group-name" style={{ color: 'var(--color-secondary)', fontSize: '13px', fontWeight: 500, margin: 0 }}>
+                            No favorite groups yet
+                          </p>
+                          <p className="db-group-bills" style={{ fontSize: '11px', color: 'var(--color-secondary)', margin: '2px 0 0' }}>
+                            Mark a group as favorite to see it here
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <div style={{ width: '80px', height: '12px', backgroundColor: 'var(--color-surface-container)', borderRadius: '4px', marginBottom: '6px' }} />
+                          <div style={{ width: '40px', height: '10px', backgroundColor: 'var(--color-surface-container)', borderRadius: '4px' }} />
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           )}
         </div>
@@ -256,44 +295,106 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {bills.length === 0 ? (
-            <div className="db-empty-state db-empty-state--fill">
-              <span className="material-symbols-outlined db-empty-icon db-empty-icon--lg">receipt_long</span>
-              <p className="db-empty-sub">No recent bills. Activity will appear here once you add expenses.</p>
-            </div>
-          ) : (
-            <div className="db-activity-list">
-              {bills.slice(0, 3).map((bill) => {
-                const dateStr = new Date(bill.created_at).toLocaleDateString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                })
-                return (
-                  <div
-                    key={bill.id}
-                    onClick={() => navigate(`/groups/${bill.group_id}`)}
-                    className="db-activity-item"
-                  >
-                    <div className="db-activity-left">
-                      <div className="db-activity-icon-wrap">
-                        <span className="material-symbols-outlined db-activity-icon">restaurant</span>
-                      </div>
-                      <div>
-                        <h4 className="db-activity-title">{bill.title}</h4>
-                        <p className="db-activity-meta">{dateStr} · {bill.group_name}</p>
-                      </div>
+          <div className="db-activity-list">
+            {displayedBills.map((bill) => {
+              const dateStr = new Date(bill.created_at).toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+              })
+              return (
+                <div
+                  key={bill.id}
+                  onClick={() => navigate(`/groups/${bill.group_id}`)}
+                  className="db-activity-item"
+                >
+                  <div className="db-activity-left">
+                    <div className="db-activity-icon-wrap">
+                      <span className="material-symbols-outlined db-activity-icon">restaurant</span>
                     </div>
+                    <div>
+                      <h4 className="db-activity-title">{bill.title}</h4>
+                      <p className="db-activity-meta">{dateStr} · {bill.group_name}</p>
+                    </div>
+                  </div>
+                  <div className="db-activity-right-wrap">
                     <div className="db-activity-right">
                       <span className="db-activity-amount">{formatPHP(bill.total_amount)}</span>
                       <span className="db-activity-payer">
                         Paid by {bill.paid_by === user?.id ? 'You' : bill.payer_name}
                       </span>
                     </div>
+                    <span className="material-symbols-outlined db-activity-chevron">chevron_right</span>
                   </div>
-                )
-              })}
-            </div>
-          )}
+                </div>
+              )
+            })}
+
+            {/* Render placeholders if less than 3 */}
+            {Array.from({ length: missingBillsCount }).map((_, i) => {
+              const isFirst = i === 0 && displayedBills.length === 0
+              return (
+                <div
+                  key={`bill-placeholder-${i}`}
+                  className="db-activity-item placeholder"
+                  style={{
+                    opacity: 0.35,
+                    cursor: 'default',
+                    pointerEvents: 'none',
+                    borderTop: i === 0 && displayedBills.length === 0 ? 'none' : '1px solid var(--color-surface-container)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    width: '100%',
+                    boxSizing: 'border-box'
+                  }}
+                >
+                  <div className="db-activity-left" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                    <div
+                      className="db-activity-icon-wrap"
+                      style={{
+                        backgroundColor: 'var(--color-surface-container)',
+                        border: '1px dashed var(--color-outline-variant)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                    >
+                      <span className="material-symbols-outlined" style={{ color: 'var(--color-secondary)', fontSize: '20px' }}>
+                        receipt_long
+                      </span>
+                    </div>
+                    <div>
+                      {isFirst ? (
+                        <>
+                          <h4 className="db-activity-title" style={{ color: 'var(--color-secondary)', fontSize: '13px', fontWeight: 500, margin: 0 }}>
+                            No recent activity
+                          </h4>
+                          <p className="db-activity-meta" style={{ fontSize: '11px', color: 'var(--color-secondary)', margin: '2px 0 0', textTransform: 'none', letterSpacing: 'normal' }}>
+                            Your group expenses will appear here
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <div style={{ width: '100px', height: '12px', backgroundColor: 'var(--color-surface-container)', borderRadius: '4px', marginBottom: '6px' }} />
+                          <div style={{ width: '60px', height: '10px', backgroundColor: 'var(--color-surface-container)', borderRadius: '4px' }} />
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <div className="db-activity-right-wrap" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div className="db-activity-right" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                      {!isFirst && (
+                        <>
+                          <div style={{ width: '50px', height: '12px', backgroundColor: 'var(--color-surface-container)', borderRadius: '4px', marginBottom: '6px' }} />
+                          <div style={{ width: '40px', height: '10px', backgroundColor: 'var(--color-surface-container)', borderRadius: '4px' }} />
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
         </div>
       </div>
 

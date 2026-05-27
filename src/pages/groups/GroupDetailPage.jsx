@@ -22,7 +22,8 @@ import Modal from '../../components/ui/Modal'
 export default function GroupDetailPage() {
   const { groupId } = useParams()
   const { user } = useAuth()
-  const { groups, removeMember, deleteGroup, leaveGroup } = useGroups()
+  const { groups, removeMember, deleteGroup, leaveGroup, favorites, toggleFavorite } = useGroups()
+  const isFav = favorites?.includes(groupId)
   const { bills, groupBalances, fetchBills, fetchGroupBalances } = useBills()
   const navigate = useNavigate()
 
@@ -364,6 +365,24 @@ export default function GroupDetailPage() {
 
         <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto mt-2 lg:mt-0">
           <button
+            onClick={() => toggleFavorite(groupId)}
+            className="db-btn-outline w-full sm:w-auto justify-center"
+            style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', gap: '8px' }}
+          >
+            <span
+              className="material-symbols-outlined"
+              style={{
+                fontSize: '18px',
+                fontVariationSettings: isFav ? "'FILL' 1" : "'FILL' 0",
+                color: isFav ? 'rgb(240, 17, 139)' : 'inherit'
+              }}
+            >
+              favorite
+            </span>
+            {isFav ? 'Favorited' : 'Favorite'}
+          </button>
+
+          <button
             onClick={() => setShowShare(true)}
             className="db-btn-outline w-full sm:w-auto justify-center"
             style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', gap: '8px' }}
@@ -590,9 +609,12 @@ export default function GroupDetailPage() {
                       <p style={{ margin: 0, fontSize: '12px', color: 'var(--color-secondary)', textTransform: 'uppercase', letterSpacing: '0.02em', fontWeight: 500 }}>{dateStr}</p>
                     </div>
                   </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <span style={{ fontSize: '15px', fontWeight: 500, color: 'var(--color-on-surface)', display: 'block' }}>{formatPHP(bill.total_amount)}</span>
-                    <span style={{ fontSize: '11px', color: 'var(--color-secondary)' }}>Paid by {bill.payer_name}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div style={{ textAlign: 'right' }}>
+                      <span style={{ fontSize: '15px', fontWeight: 500, color: 'var(--color-on-surface)', display: 'block' }}>{formatPHP(bill.total_amount)}</span>
+                      <span style={{ fontSize: '11px', color: 'var(--color-secondary)' }}>Paid by {bill.payer_name}</span>
+                    </div>
+                    <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'rgba(95, 94, 95, 0.4)', flexShrink: 0 }}>chevron_right</span>
                   </div>
                 </button>
               )

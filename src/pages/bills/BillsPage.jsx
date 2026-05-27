@@ -140,35 +140,32 @@ export default function BillsPage() {
             {/* Mobile Card list view */}
             <div className="bll-mobile-list">
               {bills.map((bill, index) => {
-                const dateStr = new Date(bill.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                const dateStr = new Date(bill.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
                 const isYou = bill.paid_by === user?.id
                 return (
                   <div
                     key={bill.id}
                     onClick={() => navigate(`/groups/${bill.group_id}`)}
-                    className="bll-mobile-card animate-slide-up"
+                    className="db-activity-item animate-slide-up"
                     style={{ animationDelay: `${index * 30}ms` }}
                   >
-                    <div className="bll-mobile-card__top">
-                      <span className="bll-mobile-card__date">{dateStr}</span>
-                      <span className="bll-mobile-card__amount">{formatPHP(bill.total_amount)}</span>
-                    </div>
-
-                    <div className="bll-mobile-card__middle">
-                      <div className="bll-desc-icon">
-                        <span className="material-symbols-outlined text-sm">restaurant</span>
+                    <div className="db-activity-left">
+                      <div className="db-activity-icon-wrap">
+                        <span className="material-symbols-outlined db-activity-icon">restaurant</span>
                       </div>
-                      <span className="bll-desc-text">{truncate(bill.title, 30)}</span>
-                    </div>
-
-                    <div className="bll-mobile-card__bottom">
-                      <div className="bll-payer-col">
-                        <div className={`bll-payer-avatar ${isYou ? 'you' : ''}`}>
-                          {isYou ? 'Y' : bill.payer_name?.charAt(0).toUpperCase()}
-                        </div>
-                        <span className="bll-payer-name">{isYou ? 'You' : bill.payer_name}</span>
+                      <div>
+                        <h4 className="db-activity-title">{bill.title}</h4>
+                        <p className="db-activity-meta">{dateStr} · {bill.group_name}</p>
                       </div>
-                      <span className="bll-badge">{bill.group_name}</span>
+                    </div>
+                    <div className="db-activity-right-wrap">
+                      <div className="db-activity-right">
+                        <span className="db-activity-amount">{formatPHP(bill.total_amount)}</span>
+                        <span className="db-activity-payer">
+                          Paid by {isYou ? 'You' : bill.payer_name}
+                        </span>
+                      </div>
+                      <span className="material-symbols-outlined db-activity-chevron">chevron_right</span>
                     </div>
                   </div>
                 )

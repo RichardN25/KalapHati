@@ -9,7 +9,7 @@ import JoinGroupModal from '../../components/groups/JoinGroupModal'
 
 export default function GroupsPage() {
   const { user } = useAuth()
-  const { groups, loading, fetchGroups } = useGroups()
+  const { groups, loading, fetchGroups, favorites } = useGroups()
   const { bills, userBalances, fetchUserBills, fetchUserBalances } = useBills()
   const navigate = useNavigate()
 
@@ -31,6 +31,16 @@ export default function GroupsPage() {
   function handleGroupJoined(group) {
     navigate(`/groups/${group.id}`)
   }
+
+  const sortedGroups = [...groups].sort((a, b) => {
+    const isAFav = favorites?.includes(a.id) || false
+    const isBFav = favorites?.includes(b.id) || false
+
+    if (isAFav && !isBFav) return -1
+    if (!isAFav && isBFav) return 1
+
+    return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+  })
 
   return (
     <div className="grp-page animate-fade-in">
@@ -128,13 +138,14 @@ export default function GroupsPage() {
           </div>
         ) : (
           <div className="grp-list-body">
-            {groups.map((group, index) => (
+            {sortedGroups.map((group, index) => (
               <GroupRow
                 key={group.id}
                 group={group}
                 bills={bills}
                 currentUserId={user?.id}
                 index={index}
+                isFav={favorites?.includes(group.id)}
                 onClick={() => navigate(`/groups/${group.id}`)}
               />
             ))}
@@ -156,7 +167,7 @@ export default function GroupsPage() {
   )
 }
 
-function GroupRow({ group, bills, currentUserId, index, onClick }) {
+function GroupRow({ group, bills, currentUserId, index, onClick, isFav }) {
   const isOwner = group.owner_id === currentUserId
   const billCount = bills.filter((b) => b.group_id === group.id).length
 
@@ -181,7 +192,20 @@ function GroupRow({ group, bills, currentUserId, index, onClick }) {
 
       {/* Info */}
       <div className="grp-row-info">
-        <div className="grp-row-name-row">
+        <div className="grp-row-name-row" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          {isFav && (
+            <span
+              className="material-symbols-outlined"
+              style={{
+                fontSize: '16px',
+                fontVariationSettings: "'FILL' 1",
+                color: 'rgb(240, 17, 139)',
+                flexShrink: 0
+              }}
+            >
+              favorite
+            </span>
+          )}
           <span className="grp-row-name">{truncate(group.name, 28)}</span>
           {isOwner && <span className="grp-row-badge">Owner</span>}
           {group.pin && (

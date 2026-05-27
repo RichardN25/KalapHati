@@ -8,6 +8,32 @@ export function GroupsProvider({ children }) {
   const { user } = useAuth()
   const [groups, setGroups] = useState([])
   const [loading, setLoading] = useState(false)
+  const [favorites, setFavorites] = useState([])
+
+  // Load favorites from localStorage when user changes
+  useEffect(() => {
+    if (!user?.id) {
+      setFavorites([])
+      return
+    }
+    try {
+      const stored = localStorage.getItem(`kalaphati_favorites_${user.id}`)
+      setFavorites(stored ? JSON.parse(stored) : [])
+    } catch {
+      setFavorites([])
+    }
+  }, [user])
+
+  const toggleFavorite = useCallback((groupId) => {
+    if (!user?.id) return
+    setFavorites((prev) => {
+      const updated = prev.includes(groupId)
+        ? prev.filter((id) => id !== groupId)
+        : [...prev, groupId]
+      localStorage.setItem(`kalaphati_favorites_${user.id}`, JSON.stringify(updated))
+      return updated
+    })
+  }, [user])
 
   /** Load all groups the current user belongs to */
   const fetchGroups = useCallback(async () => {
@@ -111,6 +137,8 @@ export function GroupsProvider({ children }) {
       value={{
         groups,
         loading,
+        favorites,
+        toggleFavorite,
         fetchGroups,
         createGroup,
         joinGroup,
