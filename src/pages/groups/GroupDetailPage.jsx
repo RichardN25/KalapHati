@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useGroups } from '../../context/GroupsContext'
-import { formatPHP, getInitials, GROUP_ICONS } from '../../lib/constants'
+import { formatPHP, getInitials, GROUP_ICONS, truncate } from '../../lib/constants'
 import * as db from '../../lib/supabase'
 import ShareGroupModal from '../../components/groups/ShareGroupModal'
 import { useBills } from '../../context/BillsContext'
@@ -19,6 +19,37 @@ import Modal from '../../components/ui/Modal'
  * - Member Balances section with member chips + debt cards
  * - Recent Activity table (bills — empty in Phase 2, populated in Phase 3)
  */
+function getPaginationRange(currentPage, totalPages) {
+  const current = currentPage
+  const last = totalPages
+  const delta = 1
+  const left = current - delta
+  const right = current + delta + 1
+  const range = []
+  const rangeWithDots = []
+  let l
+
+  for (let i = 1; i <= last; i++) {
+    if (i === 1 || i === last || (i >= left && i < right)) {
+      range.push(i)
+    }
+  }
+
+  for (let i of range) {
+    if (l) {
+      if (i - l === 2) {
+        rangeWithDots.push(l + 1)
+      } else if (i - l > 2) {
+        rangeWithDots.push('...')
+      }
+    }
+    rangeWithDots.push(i)
+    l = i
+  }
+
+  return rangeWithDots
+}
+
 export default function GroupDetailPage() {
   const { groupId } = useParams()
   const { user } = useAuth()
@@ -35,6 +66,7 @@ export default function GroupDetailPage() {
   const [showLogExpense, setShowLogExpense] = useState(false)
   const [selectedBill, setSelectedBill] = useState(null)
   const [billToEdit, setBillToEdit] = useState(null)
+  const [activityPage, setActivityPage] = useState(1)
 
   // New member states
   const [selectedMemberId, setSelectedMemberId] = useState(null)
@@ -224,7 +256,12 @@ export default function GroupDetailPage() {
   if (!group) return null
 
   const totalSpending = bills.reduce((sum, bill) => sum + bill.total_amount, 0)
-  const sortedBills = [...(bills || [])].sort((a, b) => new Date(b.created_at) > new Date(a.created_at) ? -1 : 1)
+  const sortedBills = [...(bills || [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+
+  const itemsPerPage = 7
+  const totalPages = Math.ceil(sortedBills.length / itemsPerPage)
+  const safeActivityPage = Math.max(1, Math.min(activityPage, totalPages || 1))
+  const paginatedBills = sortedBills.slice((safeActivityPage - 1) * itemsPerPage, safeActivityPage * itemsPerPage)
 
   // Balance calculations for current user
   let youAreOwed = 0
@@ -284,7 +321,7 @@ export default function GroupDetailPage() {
   return (
     <div className="grp-page animate-fade-in" style={{ paddingBottom: '40px' }}>
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2" style={{ marginBottom: '16px' }}>
+      <nav className="flex items-center gap-2">
         <Link to="/groups" style={{ color: 'var(--color-secondary)', fontSize: '13px', textDecoration: 'none' }}>
           Groups
         </Link>
@@ -295,7 +332,7 @@ export default function GroupDetailPage() {
       </nav>
 
       {/* Header Hero Area */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '12px' }}>
             <h2 style={{ fontFamily: 'var(--font-headline)', fontSize: '32px', fontWeight: 600, color: 'var(--color-on-background)', lineHeight: '1.2' }}>
@@ -414,7 +451,7 @@ export default function GroupDetailPage() {
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8" style={{ marginBottom: '25px' }}>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {summaryCards.map((card, i) => (
           <div
             key={card.label}
@@ -436,7 +473,7 @@ export default function GroupDetailPage() {
       </div>
 
       {/* Members section */}
-      <div style={{ marginBottom: '32px' }}>
+      <div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
           <h3 style={{ fontSize: '20px', fontWeight: 600, color: 'var(--color-on-background)' }}>Member Balances</h3>
           <div style={{ display: 'flex', gap: '8px' }}>
@@ -552,75 +589,139 @@ export default function GroupDetailPage() {
 
       {/* Recent Activity Section */}
       <div>
-        <div className="group-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--color-on-surface)', letterSpacing: '-0.01em', margin: 0 }}>Recent Activity</h2>
-          <button
-            onClick={() => {
-              setBillToEdit(null)
-              setShowLogExpense(true)
-            }}
-            className="db-btn-primary"
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>receipt_long</span>
-            Log Expense
-          </button>
-        </div>
+        <div className="db-card bll-list-card" style={{ padding: 0, overflow: 'hidden' }}>
+          <div className="bll-list-header">
+            <h3 className="db-section-title" style={{ margin: 0 }}>Recent Activity</h3>
+            <button
+              onClick={() => {
+                setBillToEdit(null)
+                setShowLogExpense(true)
+              }}
+              className="db-btn-primary"
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>receipt_long</span>
+              Log Expense
+            </button>
+          </div>
 
-        {!sortedBills || sortedBills.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '48px 24px', background: 'var(--color-surface-container-low)', borderRadius: '24px', border: '1px dashed var(--color-surface-container-highest)' }}>
-            <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'var(--color-surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', color: 'var(--color-secondary)' }}>
-              <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>receipt_long</span>
+          {!sortedBills || sortedBills.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '48px 24px', background: 'var(--color-surface-container-low)', borderTop: '1px solid var(--color-surface-container)' }}>
+              <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'var(--color-surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', color: 'var(--color-secondary)' }}>
+                <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>receipt_long</span>
+              </div>
+              <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-on-surface)', marginBottom: '8px' }}>No expenses yet</h3>
+              <p style={{ fontSize: '14px', color: 'var(--color-secondary)', margin: 0 }}>Log an expense to start splitting bills with the group.</p>
             </div>
-            <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-on-surface)', marginBottom: '8px' }}>No expenses yet</h3>
-            <p style={{ fontSize: '14px', color: 'var(--color-secondary)', margin: 0 }}>Log an expense to start splitting bills with the group.</p>
-          </div>
-        ) : (
-          <div className="db-card" style={{ padding: 0, overflow: 'hidden' }}>
-            {sortedBills.map((bill, idx) => {
-              const dateObj = new Date(bill.created_at)
-              const dateStr = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()
+          ) : (
+            <>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                {paginatedBills.map((bill, idx) => {
+                  const dateObj = new Date(bill.created_at)
+                  const dateStr = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()
+                  const isYou = bill.paid_by === user?.id
 
-              return (
-                <button
-                  key={bill.id}
-                  onClick={() => setSelectedBill(bill)}
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '16px 20px',
-                    background: 'transparent',
-                    textAlign: 'left',
-                    cursor: 'pointer',
-                    transition: 'background 0.2s',
-                    border: 'none',
-                    borderBottom: idx < sortedBills.length - 1 ? '1px solid var(--color-surface-container)' : 'none',
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--color-surface-container-lowest)'}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                    <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'var(--color-primary-fixed)', color: 'var(--color-primary-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>restaurant</span>
-                    </div>
-                    <div style={{ textAlign: 'left' }}>
-                      <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: 'var(--color-on-surface)', marginBottom: '2px' }}>{bill.title}</h4>
-                      <p style={{ margin: 0, fontSize: '12px', color: 'var(--color-secondary)', textTransform: 'uppercase', letterSpacing: '0.02em', fontWeight: 500 }}>{dateStr}</p>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ textAlign: 'right' }}>
-                      <span style={{ fontSize: '15px', fontWeight: 500, color: 'var(--color-on-surface)', display: 'block' }}>{formatPHP(bill.total_amount)}</span>
-                      <span style={{ fontSize: '11px', color: 'var(--color-secondary)' }}>Paid by {bill.payer_name}</span>
-                    </div>
-                    <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'rgba(95, 94, 95, 0.4)', flexShrink: 0 }}>chevron_right</span>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        )}
+                  return (
+                    <button
+                      key={bill.id}
+                      onClick={() => setSelectedBill(bill)}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '16px 20px',
+                        background: 'transparent',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        transition: 'background 0.2s',
+                        border: 'none',
+                        borderBottom: idx < paginatedBills.length - 1 ? '1px solid var(--color-surface-container)' : 'none',
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--color-surface-container-lowest)'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                        <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'var(--color-primary-fixed)', color: 'var(--color-primary-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>restaurant</span>
+                        </div>
+                        <div style={{ textAlign: 'left' }}>
+                          <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: 'var(--color-on-surface)', marginBottom: '2px' }}>{bill.title}</h4>
+                          <p style={{ margin: 0, fontSize: '12px', color: 'var(--color-secondary)', textTransform: 'uppercase', letterSpacing: '0.02em', fontWeight: 500 }}>{dateStr}</p>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div style={{ textAlign: 'right' }}>
+                          <span style={{ fontSize: '15px', fontWeight: 500, color: 'var(--color-on-surface)', display: 'block' }}>{formatPHP(bill.total_amount)}</span>
+                          <span style={{ fontSize: '11px', color: 'var(--color-secondary)' }}>Paid by {isYou ? 'You' : bill.payer_name}</span>
+                        </div>
+                        <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'rgba(95, 94, 95, 0.4)', flexShrink: 0 }}>chevron_right</span>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* Centered Pagination Controls inside the Card */}
+              {totalPages > 1 && (
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  padding: '16px 20px',
+                  borderTop: '1px solid var(--color-surface-container)'
+                }}>
+                  {getPaginationRange(safeActivityPage, totalPages).map((pageNum, idx) => {
+                    if (pageNum === '...') {
+                      return (
+                        <span
+                          key={`dots-${idx}`}
+                          style={{
+                            color: 'var(--color-secondary)',
+                            fontSize: '15px',
+                            fontWeight: '600',
+                            width: '36px',
+                            textAlign: 'center'
+                          }}
+                        >
+                          ...
+                        </span>
+                      )
+                    }
+
+                    const isActive = pageNum === safeActivityPage
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => setActivityPage(pageNum)}
+                        style={{
+                          border: 'none',
+                          background: isActive ? 'var(--color-primary)' : 'transparent',
+                          color: isActive ? '#ffffff' : 'var(--color-primary)',
+                          fontSize: '15px',
+                          fontWeight: isActive ? '700' : '600',
+                          fontFamily: 'var(--font-headline)',
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '50%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                          boxShadow: isActive ? '0 4px 12px rgba(166, 59, 0, 0.25)' : 'none',
+                          border: isActive ? 'none' : '1px solid rgba(166, 59, 0, 0.15)'
+                        }}
+                      >
+                        {pageNum}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {/* Share modal */}

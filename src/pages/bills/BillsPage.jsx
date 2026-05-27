@@ -1,14 +1,54 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useBills } from '../../context/BillsContext'
 import { formatPHP, truncate } from '../../lib/constants'
 import { supabase } from '../../lib/supabase'
 
+function getPaginationRange(currentPage, totalPages) {
+  const current = currentPage
+  const last = totalPages
+  const delta = 1
+  const left = current - delta
+  const right = current + delta + 1
+  const range = []
+  const rangeWithDots = []
+  let l
+
+  for (let i = 1; i <= last; i++) {
+    if (i === 1 || i === last || (i >= left && i < right)) {
+      range.push(i)
+    }
+  }
+
+  for (let i of range) {
+    if (l) {
+      if (i - l === 2) {
+        rangeWithDots.push(l + 1)
+      } else if (i - l > 2) {
+        rangeWithDots.push('...')
+      }
+    }
+    rangeWithDots.push(i)
+    l = i
+  }
+
+  return rangeWithDots
+}
+
 export default function BillsPage() {
   const { user } = useAuth()
   const { bills, userBalances, loading, fetchUserBills, fetchUserBalances } = useBills()
   const navigate = useNavigate()
+
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 10
+  const totalPages = Math.max(1, Math.ceil(bills.length / itemsPerPage))
+  const safeCurrentPage = Math.min(currentPage, totalPages)
+
+  const indexOfLastItem = safeCurrentPage * itemsPerPage
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage
+  const currentBills = bills.slice(indexOfFirstItem, indexOfLastItem)
 
   useEffect(() => {
     if (user?.id) {
@@ -102,7 +142,7 @@ export default function BillsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {bills.map((bill, index) => {
+                  {currentBills.map((bill, index) => {
                     const dateStr = new Date(bill.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                     const isYou = bill.paid_by === user?.id
                     return (
@@ -139,7 +179,7 @@ export default function BillsPage() {
 
             {/* Mobile Card list view */}
             <div className="bll-mobile-list">
-              {bills.map((bill, index) => {
+              {currentBills.map((bill, index) => {
                 const dateStr = new Date(bill.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
                 const isYou = bill.paid_by === user?.id
                 return (
@@ -171,6 +211,66 @@ export default function BillsPage() {
                 )
               })}
             </div>
+
+            {/* Centered Pagination Controls inside the Card */}
+            {totalPages > 1 && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                padding: '16px 20px',
+                borderTop: '1px solid var(--color-surface-container)'
+              }}>
+                {getPaginationRange(safeCurrentPage, totalPages).map((pageNum, idx) => {
+                  if (pageNum === '...') {
+                    return (
+                      <span
+                        key={`dots-${idx}`}
+                        style={{
+                          color: 'var(--color-secondary)',
+                          fontSize: '15px',
+                          fontWeight: '600',
+                          width: '36px',
+                          textAlign: 'center'
+                        }}
+                      >
+                        ...
+                      </span>
+                    )
+                  }
+
+                  const isActive = pageNum === safeCurrentPage
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => setCurrentPage(pageNum)}
+                      className={`bll-page-btn ${isActive ? 'active' : ''}`}
+                      style={{
+                        border: 'none',
+                        background: isActive ? 'var(--color-primary)' : 'transparent',
+                        color: isActive ? '#ffffff' : 'var(--color-primary)',
+                        fontSize: '15px',
+                        fontWeight: isActive ? '700' : '600',
+                        fontFamily: 'var(--font-headline)',
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                        boxShadow: isActive ? '0 4px 12px rgba(166, 59, 0, 0.25)' : 'none',
+                        border: isActive ? 'none' : '1px solid rgba(166, 59, 0, 0.15)'
+                      }}
+                    >
+                      {pageNum}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
           </>
         )}
       </div>
