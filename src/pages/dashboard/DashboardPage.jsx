@@ -309,7 +309,7 @@ export default function DashboardPage() {
                 >
                   <div className="db-activity-left">
                     <div className="db-activity-icon-wrap">
-                      <span className="material-symbols-outlined db-activity-icon">restaurant</span>
+                      <span className="material-symbols-outlined db-activity-icon">receipt_long</span>
                     </div>
                     <div>
                       <h4 className="db-activity-title">{bill.title}</h4>

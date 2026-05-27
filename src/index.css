@@ -1670,6 +1670,24 @@ body {
   padding: 24px;
 }
 
+.bll-snapshot-rows {
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  flex: 1;
+}
+
+.bll-snapshot-rows .db-snapshot-row {
+  flex: 1;
+}
+
+@media (max-width: 480px) {
+  .bll-snapshot-rows {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
 /* Table Card */
 .bll-list-card {
   overflow: hidden;

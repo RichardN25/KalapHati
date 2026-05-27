@@ -272,47 +272,47 @@ export default function GroupDetailPage() {
     if (bal.from === user?.id) youOwe += bal.amount
   })
 
-  // Determine what to show in the balance card
-  let balanceLabel = 'All Settled Up'
-  let balanceValue = formatPHP(0)
-  let balanceIcon = 'check_circle'
-  let balanceColor = 'text-success'
-  let balanceSub = 'No pending debts'
-
-  if (youAreOwed > youOwe) {
-    balanceLabel = 'You Are Owed'
-    balanceValue = formatPHP(youAreOwed - youOwe)
-    balanceIcon = 'trending_up'
-    balanceColor = 'text-primary-container'
-    balanceSub = 'Net balance'
-  } else if (youOwe > youAreOwed) {
-    balanceLabel = 'You Owe'
-    balanceValue = formatPHP(youOwe - youAreOwed)
-    balanceIcon = 'trending_down'
-    balanceColor = 'text-error'
-    balanceSub = 'Net balance'
-  }
+  const debtors = new Set()
+  const creditors = new Set()
+  groupBalances.forEach(bal => {
+    if (bal.to === user?.id && bal.amount > 0) {
+      debtors.add(bal.from)
+    }
+    if (bal.from === user?.id && bal.amount > 0) {
+      creditors.add(bal.to)
+    }
+  })
+  const debtorsCount = debtors.size
+  const creditorsCount = creditors.size
 
   const summaryCards = [
     {
       label: 'Total Group Spending',
       value: formatPHP(totalSpending),
-      sub: bills.length === 1 ? '1 bill' : `${bills.length} bills`,
+      sub: '',
       icon: 'receipt_long',
       iconColor: 'text-primary',
     },
     {
-      label: balanceLabel,
-      value: balanceValue,
-      sub: balanceSub,
-      icon: balanceIcon,
-      iconColor: balanceColor,
-      valueColor: balanceColor,
+      label: 'You Are Owed',
+      value: formatPHP(youAreOwed),
+      sub: debtorsCount === 0 ? 'No pending balances' : `From ${debtorsCount} ${debtorsCount === 1 ? 'person' : 'people'}`,
+      icon: 'trending_up',
+      iconColor: 'text-primary-container',
+      valueColor: 'text-primary-container',
     },
     {
-      label: 'Pending Bills',
+      label: 'You Owe',
+      value: formatPHP(youOwe),
+      sub: creditorsCount === 0 ? 'No pending debts' : `To ${creditorsCount} ${creditorsCount === 1 ? 'person' : 'people'}`,
+      icon: 'trending_down',
+      iconColor: 'text-error',
+      valueColor: 'text-error',
+    },
+    {
+      label: 'Total logged bills',
       value: bills.length.toString(),
-      sub: bills.length === 0 ? 'Nothing outstanding' : `${bills.length} pending`,
+      sub: '',
       icon: 'pending_actions',
       iconColor: 'text-secondary',
     },
@@ -451,7 +451,7 @@ export default function GroupDetailPage() {
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {summaryCards.map((card, i) => (
           <div
             key={card.label}
@@ -466,7 +466,7 @@ export default function GroupDetailPage() {
               <h3 className={`db-stat-value ${card.valueColor === 'text-primary-container' ? 'db-stat-value--accent' : ''}`} style={card.valueColor === 'text-error' ? { color: 'var(--color-error)' } : card.valueColor === 'text-success' ? { color: 'var(--color-success)' } : {}}>
                 {card.value}
               </h3>
-              <p className="db-stat-sub">{card.sub}</p>
+              {card.sub && <p className="db-stat-sub">{card.sub}</p>}
             </div>
           </div>
         ))}
@@ -475,7 +475,10 @@ export default function GroupDetailPage() {
       {/* Members section */}
       <div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-          <h3 style={{ fontSize: '20px', fontWeight: 600, color: 'var(--color-on-background)' }}>Member Balances</h3>
+          <div>
+            <h3 style={{ fontSize: '20px', fontWeight: 600, color: 'var(--color-on-background)' }}>Member Balances</h3>
+            <p style={{ fontSize: '12px', color: 'var(--color-secondary)', marginTop: '4px' }}>Click on a member to view their breakdown of debts.</p>
+          </div>
           <div style={{ display: 'flex', gap: '8px' }}>
             {isOwner && (
               <button
@@ -513,7 +516,7 @@ export default function GroupDetailPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
               {/* Horizontal List of Members */}
               <div style={{ display: 'flex', gap: '16px', overflowX: 'auto', paddingBottom: '8px' }}>
-                {members.map((member) => {
+                {[...members].sort((a, b) => a.username.localeCompare(b.username)).map((member) => {
                   const isCurrentUser = member.user_id === user?.id
                   const isSelected = selectedMemberId === member.user_id
                   return (
@@ -525,9 +528,22 @@ export default function GroupDetailPage() {
                         padding: '12px 16px', minWidth: '100px', borderRadius: '12px',
                         border: isSelected ? '2px solid var(--color-primary)' : '1px solid var(--color-surface-container)',
                         background: isSelected ? 'rgba(255, 95, 0, 0.05)' : 'var(--color-surface-container-lowest)',
-                        cursor: 'pointer', transition: 'all 0.2s', flexShrink: 0
+                        cursor: 'pointer', transition: 'all 0.2s', flexShrink: 0,
+                        position: 'relative'
                       }}
                     >
+                      {/* Touch click indicator */}
+                      <span className="material-symbols-outlined" style={{
+                        position: 'absolute',
+                        top: '6px',
+                        right: '6px',
+                        fontSize: '12px',
+                        color: isSelected ? 'var(--color-primary)' : 'var(--color-secondary)',
+                        opacity: isSelected ? 0.8 : 0.4,
+                        transition: 'opacity 0.2s'
+                      }}>
+                        touch_app
+                      </span>
                       <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'var(--color-primary-container)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <span style={{ color: 'var(--color-on-primary)', fontWeight: 600, fontSize: '16px' }}>
                           {getInitials(member.username)}
@@ -642,7 +658,7 @@ export default function GroupDetailPage() {
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                         <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'var(--color-primary-fixed)', color: 'var(--color-primary-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                          <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>restaurant</span>
+                          <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>receipt_long</span>
                         </div>
                         <div style={{ textAlign: 'left' }}>
                           <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: 'var(--color-on-surface)', marginBottom: '2px' }}>{bill.title}</h4>
@@ -747,6 +763,7 @@ export default function GroupDetailPage() {
         }}
         bill={selectedBill}
         members={members}
+        group={group}
       />
 
       {/* Add Person Modal */}

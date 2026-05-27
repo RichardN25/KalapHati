@@ -95,14 +95,20 @@ export default function BillsPage() {
       </div>
 
       <div className="bll-stats-grid">
-        <div className="db-card bll-stat-card animate-slide-up" style={{ animationDelay: '0ms' }}>
-          <div className="db-stat-top">
-            <span className="db-stat-label">Total Expenses</span>
-            <span className="material-symbols-outlined db-stat-icon">payments</span>
+        <div className="db-card db-snapshot-card animate-slide-up" style={{ animationDelay: '0ms' }}>
+          <div className="db-snapshot-header">
+            <h3 className="db-section-title">Overview</h3>
+            <span className="material-symbols-outlined db-snapshot-icon">insights</span>
           </div>
-          <div className="db-stat-bottom">
-            <h3 className="db-stat-value">{formatPHP(totalExpenses)}</h3>
-            <p className="db-stat-sub">Across all logged bills</p>
+          <div className="bll-snapshot-rows">
+            <div className="db-snapshot-row db-snapshot-row--owe">
+              <p className="db-snapshot-label">Total Expenses</p>
+              <p className="db-snapshot-value">{formatPHP(totalExpenses)}</p>
+            </div>
+            <div className="db-snapshot-row db-snapshot-row--owed">
+              <p className="db-snapshot-label">Total Transactions</p>
+              <p className="db-snapshot-value">{bills.length}</p>
+            </div>
           </div>
         </div>
       </div>
@@ -151,7 +157,7 @@ export default function BillsPage() {
                         <td>
                           <div className="bll-desc-col">
                             <div className="bll-desc-icon">
-                              <span className="material-symbols-outlined text-sm">restaurant</span>
+                              <span className="material-symbols-outlined text-sm">receipt_long</span>
                             </div>
                             <span className="bll-desc-text">{truncate(bill.title, 30)}</span>
                           </div>
@@ -191,7 +197,7 @@ export default function BillsPage() {
                   >
                     <div className="db-activity-left">
                       <div className="db-activity-icon-wrap">
-                        <span className="material-symbols-outlined db-activity-icon">restaurant</span>
+                        <span className="material-symbols-outlined db-activity-icon">receipt_long</span>
                       </div>
                       <div>
                         <h4 className="db-activity-title">{bill.title}</h4>
