@@ -205,22 +205,20 @@ export default function LoginPage() {
           className="absolute -left-[10%] -top-[10%] h-[800px] w-[800px] rounded-full opacity-40 blur-[80px]"
           style={{
             background: 'linear-gradient(135deg, #ff5f00 0%, #ff8c4a 100%)',
-            animation: 'drift 28s infinite alternate ease-in-out',
+            animation: 'bounce-slow-1 45s infinite ease-in-out',
           }}
         />
         <div
           className="absolute -bottom-[5%] -right-[5%] h-[600px] w-[600px] rounded-full opacity-40 blur-[80px]"
           style={{
             background: 'linear-gradient(45deg, #ff5f00 0%, #ffdbce 100%)',
-            animation: 'drift 22s infinite alternate ease-in-out',
-            animationDelay: '-5s',
+            animation: 'bounce-slow-2 38s infinite ease-in-out',
           }}
         />
         <div
           className="absolute left-[30%] top-[40%] h-[500px] w-[500px] rounded-full bg-primary-container opacity-20 blur-[80px]"
           style={{
-            animation: 'drift 35s infinite alternate ease-in-out',
-            animationDelay: '-12s',
+            animation: 'bounce-slow-3 52s infinite ease-in-out',
           }}
         />
       </div>
