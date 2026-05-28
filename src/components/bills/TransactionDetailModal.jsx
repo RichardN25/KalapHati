@@ -122,318 +122,419 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
         margin: 1,
         color: {
           dark: '#1c1b1c',
-          light: '#f5f2ee',
+          light: '#ffffff',
         },
       })
 
-      // Calculate heights and dimensions
+      // Group settlements
+      const listMembers = involvedMembers.filter(b => !b.isPayer)
+
+      // Calculate sizes dynamically
       const itemRowsCount = bill.items && bill.items.length > 0 ? bill.items.length : 1
-      const settlementRowsCount = involvedMembers.length
-      const width = 500
-      const height = 240 + (itemRowsCount * 55) + 120 + (settlementRowsCount * 32) + 260
+      
+      const y = 32
+      const ticketTopHeight = 190
+      const yNotch = y + ticketTopHeight
+
+      // Let's compute settlementBoxHeight dynamically based on the number of members listed vertically
+      const settlementBoxHeight = 100 + (Math.max(listMembers.length, 1) * 24)
+
+      let calcY = yNotch + 40
+      calcY += 50 + 50 // Meta details (ID, Date)
+      calcY += (itemRowsCount * 46) + 12 // Items list
+      calcY += settlementBoxHeight + 16 // Settlement box
+      calcY += 24 + 145 + 20 + 55 // QR Section (made bottom part longer)
+
+      const ticketHeight = calcY - y
+      const canvasWidth = 600
+      const canvasHeight = ticketHeight + 64
 
       const canvas = document.createElement('canvas')
-      canvas.width = width
-      canvas.height = height
+      canvas.width = canvasWidth
+      canvas.height = canvasHeight
       const ctx = canvas.getContext('2d')
 
-      // 1. Draw realistic crumpled paper background
-      ctx.fillStyle = '#f5f2ee'
-      ctx.fillRect(0, 0, width, height)
-
-      // Layer 1: Large organic light/dark patches (simulates broad folds catching light)
-      for (let i = 0; i < 12; i++) {
-        const cx = Math.random() * width
-        const cy = Math.random() * height
-        const rx = 60 + Math.random() * 180
-        const ry = 40 + Math.random() * 140
-        const isBright = Math.random() > 0.5
-        const patchGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(rx, ry))
-        if (isBright) {
-          patchGrad.addColorStop(0, `rgba(255, 255, 255, ${0.15 + Math.random() * 0.2})`)
-          patchGrad.addColorStop(1, 'rgba(255, 255, 255, 0)')
-        } else {
-          patchGrad.addColorStop(0, `rgba(0, 0, 0, ${0.02 + Math.random() * 0.04})`)
-          patchGrad.addColorStop(1, 'rgba(0, 0, 0, 0)')
-        }
-        ctx.fillStyle = patchGrad
+      // Helper function to draw rounded rectangles
+      function drawRoundedRect(ctx, x, y, width, height, radius) {
         ctx.beginPath()
-        ctx.ellipse(cx, cy, rx, ry, Math.random() * Math.PI, 0, Math.PI * 2)
-        ctx.fill()
+        ctx.moveTo(x + radius, y)
+        ctx.lineTo(x + width - radius, y)
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius)
+        ctx.lineTo(x + width, y + height - radius)
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height)
+        ctx.lineTo(x + radius, y + height)
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius)
+        ctx.lineTo(x, y + radius)
+        ctx.quadraticCurveTo(x, y, x + radius, y)
+        ctx.closePath()
       }
 
-      // Layer 2: Major crumple folds — curved bezier creases with shadow + highlight pair
-      const majorFolds = 10 + Math.floor(Math.random() * 6)
-      for (let i = 0; i < majorFolds; i++) {
-        const x1 = Math.random() * width
-        const y1 = Math.random() * height
-        const x2 = Math.random() * width
-        const y2 = Math.random() * height
-        const cpx1 = x1 + (Math.random() - 0.5) * width * 0.6
-        const cpy1 = y1 + (Math.random() - 0.5) * height * 0.4
-        const cpx2 = x2 + (Math.random() - 0.5) * width * 0.6
-        const cpy2 = y2 + (Math.random() - 0.5) * height * 0.4
-        const lw = 0.8 + Math.random() * 2.5
+      // 1. Draw beautiful linear peach/white brand gradient background
+      const bgGrad = ctx.createLinearGradient(0, 0, canvasWidth, canvasHeight)
+      bgGrad.addColorStop(0, '#fdfcfb')
+      bgGrad.addColorStop(1, '#fff1eb')
+      ctx.fillStyle = bgGrad
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight)
 
-        // Shadow side of the fold
-        ctx.beginPath()
-        ctx.moveTo(x1, y1)
-        ctx.bezierCurveTo(cpx1, cpy1, cpx2, cpy2, x2, y2)
-        ctx.strokeStyle = `rgba(0, 0, 0, ${0.03 + Math.random() * 0.04})`
-        ctx.lineWidth = lw
-        ctx.stroke()
+      // 2. Draw modern Ticket Card shape with left/right circular cutouts
+      const x = 32
+      const w = 536
+      const h = ticketHeight
+      const r = 24
+      const notchRadius = 14
 
-        // Highlight side of the fold (offset slightly)
-        const off = 1.0 + Math.random() * 1.5
-        ctx.beginPath()
-        ctx.moveTo(x1 + off, y1 + off)
-        ctx.bezierCurveTo(cpx1 + off, cpy1 + off, cpx2 + off, cpy2 + off, x2 + off, y2 + off)
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.3 + Math.random() * 0.35})`
-        ctx.lineWidth = lw * 0.8
-        ctx.stroke()
-      }
+      // Draw shadow first
+      ctx.fillStyle = '#ffffff'
+      ctx.shadowColor = 'rgba(166, 59, 0, 0.08)'
+      ctx.shadowBlur = 28
+      ctx.shadowOffsetY = 12
+      
+      // Path with notches
+      ctx.beginPath()
+      ctx.moveTo(x + r, y)
+      ctx.lineTo(x + w - r, y)
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r)
+      ctx.lineTo(x + w, yNotch - notchRadius)
+      ctx.arc(x + w, yNotch, notchRadius, -Math.PI / 2, Math.PI / 2, true)
+      ctx.lineTo(x + w, y + h - r)
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h)
+      ctx.lineTo(x + r, y + h)
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r)
+      ctx.lineTo(x, yNotch + notchRadius)
+      ctx.arc(x, yNotch, notchRadius, Math.PI / 2, -Math.PI / 2, true)
+      ctx.lineTo(x, y + r)
+      ctx.quadraticCurveTo(x, y, x + r, y)
+      ctx.closePath()
+      ctx.fill()
 
-      // Layer 3: Medium wrinkles — shorter, thinner bezier creases
-      const mediumWrinkles = 14 + Math.floor(Math.random() * 10)
-      for (let i = 0; i < mediumWrinkles; i++) {
-        const x1 = Math.random() * width
-        const y1 = Math.random() * height
-        const len = 40 + Math.random() * 160
-        const angle = Math.random() * Math.PI * 2
-        const x2 = x1 + Math.cos(angle) * len
-        const y2 = y1 + Math.sin(angle) * len
-        const cpx = (x1 + x2) / 2 + (Math.random() - 0.5) * 60
-        const cpy = (y1 + y2) / 2 + (Math.random() - 0.5) * 60
+      // Turn off shadow for content
+      ctx.shadowColor = 'transparent'
+      ctx.shadowBlur = 0
+      ctx.shadowOffsetY = 0
 
-        ctx.beginPath()
-        ctx.moveTo(x1, y1)
-        ctx.quadraticCurveTo(cpx, cpy, x2, y2)
-        ctx.strokeStyle = `rgba(0, 0, 0, ${0.015 + Math.random() * 0.03})`
-        ctx.lineWidth = 0.5 + Math.random() * 1.2
-        ctx.stroke()
+      // 3. Draw Ticket Top Content
+      // Orange rounded icon box
+      ctx.fillStyle = '#ff5f00'
+      const iconX = 300 - 27
+      const iconY = y + 24
+      drawRoundedRect(ctx, iconX, iconY, 54, 54, 14)
+      ctx.fill()
 
-        ctx.beginPath()
-        ctx.moveTo(x1 + 0.8, y1 + 0.8)
-        ctx.quadraticCurveTo(cpx + 0.8, cpy + 0.8, x2 + 0.8, y2 + 0.8)
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.2 + Math.random() * 0.25})`
-        ctx.lineWidth = 0.4 + Math.random() * 0.8
-        ctx.stroke()
-      }
+      // Vector receipt/bill icon inside orange square (exact receipt_long style to match Recent Activity)
+      ctx.strokeStyle = '#ffffff'
+      ctx.lineWidth = 3
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+      
+      // 1. Draw main paper sheet
+      ctx.beginPath()
+      // Jagged top edge
+      ctx.moveTo(288, 71)
+      ctx.lineTo(292, 67)
+      ctx.lineTo(296, 71)
+      ctx.lineTo(300, 67)
+      ctx.lineTo(304, 71)
+      ctx.lineTo(308, 67)
+      ctx.lineTo(312, 71)
+      // Right edge down to the roll
+      ctx.lineTo(312, 91)
+      // Left edge down to the roll
+      ctx.moveTo(288, 71)
+      ctx.lineTo(288, 91)
+      ctx.stroke()
+      
+      // 2. Draw bottom roll/fold
+      ctx.beginPath()
+      ctx.moveTo(288, 91)
+      ctx.lineTo(308, 91)
+      ctx.arcTo(312, 91, 312, 95, 4)
+      ctx.arcTo(312, 99, 308, 99, 4)
+      ctx.lineTo(288, 99)
+      ctx.arcTo(284, 99, 284, 95, 4)
+      ctx.arcTo(284, 91, 288, 91, 4)
+      ctx.closePath()
+      ctx.stroke()
+      
+      // 3. Draw checklist items (horizontal lines with dots on the right)
+      ctx.lineWidth = 2.5
+      ctx.beginPath()
+      // Top row
+      ctx.moveTo(293, 76)
+      ctx.lineTo(303, 76)
+      ctx.moveTo(307, 76)
+      ctx.lineTo(308, 76)
+      
+      // Middle row
+      ctx.moveTo(293, 82)
+      ctx.lineTo(303, 82)
+      ctx.moveTo(307, 82)
+      ctx.lineTo(308, 82)
+      
+      // Bottom row
+      ctx.moveTo(293, 88)
+      ctx.lineTo(303, 88)
+      ctx.moveTo(307, 88)
+      ctx.lineTo(308, 88)
+      ctx.stroke()
 
-      // Layer 4: Fine grain / paper fiber noise
-      const grainImageData = ctx.getImageData(0, 0, width, height)
-      const pixels = grainImageData.data
-      for (let j = 0; j < pixels.length; j += 4) {
-        const noise = (Math.random() - 0.5) * 12
-        pixels[j] += noise     // R
-        pixels[j + 1] += noise // G
-        pixels[j + 2] += noise // B
-      }
-      ctx.putImageData(grainImageData, 0, 0)
-
-      // Layer 5: Soft edge vignette for depth
-      const vigGrad = ctx.createRadialGradient(
-        width / 2, height / 2, Math.min(width, height) * 0.3,
-        width / 2, height / 2, Math.max(width, height) * 0.75
-      )
-      vigGrad.addColorStop(0, 'rgba(0, 0, 0, 0)')
-      vigGrad.addColorStop(1, 'rgba(0, 0, 0, 0.045)')
-      ctx.fillStyle = vigGrad
-      ctx.fillRect(0, 0, width, height)
-
-      // 2. Jagged torn-off zig-zag pattern on top and bottom cuts
-      ctx.fillStyle = '#e2e2e2' // background backing color
-      const zigSize = 7
-      for (let x = 0; x < width; x += zigSize * 2) {
-        // Top edge jagged cutout
-        ctx.beginPath()
-        ctx.moveTo(x, 0)
-        ctx.lineTo(x + zigSize, zigSize)
-        ctx.lineTo(x + zigSize * 2, 0)
-        ctx.fill()
-
-        // Bottom edge jagged cutout
-        ctx.beginPath()
-        ctx.moveTo(x, height)
-        ctx.lineTo(x + zigSize, height - zigSize)
-        ctx.lineTo(x + zigSize * 2, height)
-        ctx.fill()
-      }
-
-      ctx.fillStyle = '#1c1b1c' // Receipt charcoal ink color
-
-      // Helper function to draw actual dashed line
-      function drawDashedLine(y) {
-        ctx.beginPath()
-        ctx.setLineDash([6, 6])
-        ctx.strokeStyle = '#1c1b1c'
-        ctx.lineWidth = 2
-        ctx.moveTo(32, y)
-        ctx.lineTo(width - 32, y)
-        ctx.stroke()
-        ctx.setLineDash([]) // Reset to solid
-      }
-
-      // Title: KALAPHATI
-      ctx.font = 'bold 30px "Courier New", Courier, monospace'
+      // "Utang" bold title
+      ctx.font = '700 25px "Manrope", "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#1b1c1c'
       ctx.textAlign = 'center'
-      ctx.fillText('KALAPHATI', width / 2, 65)
+      ctx.fillText('Utang', 300, y + 115)
 
-      ctx.font = 'bold 13px "Courier New", Courier, monospace'
-      ctx.fillText('TRANSACTION SUMMARY', width / 2, 88)
+      // Subtitle
+      ctx.font = '500 13px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#5f5e5f'
+      ctx.fillText('Your bill has been split successfully', 300, y + 138)
 
-      // Header Info
+      // 4. Perforated line at notches
+      ctx.beginPath()
+      ctx.setLineDash([4, 6])
+      ctx.strokeStyle = '#e4dfe0'
+      ctx.lineWidth = 2
+      ctx.moveTo(x + notchRadius + 6, yNotch)
+      ctx.lineTo(x + w - notchRadius - 6, yNotch)
+      ctx.stroke()
+      ctx.setLineDash([])
+
+      // 5. Transaction details (Meta Section)
+      let currentY = yNotch + 36
+      
+      // Ticket ID
+      ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#939495'
       ctx.textAlign = 'left'
-      ctx.font = '15px "Courier New", Courier, monospace'
+      ctx.fillText('TICKET ID', x + 36, currentY)
+      
+      ctx.font = '700 14px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#1b1c1c'
+      ctx.fillText(`#${bill.id ? bill.id.slice(-8).toUpperCase() : '00000000'}`, x + 36, currentY + 20)
 
-      const grpName = group ? group.name.toUpperCase() : 'PERSONAL'
-      const txName = bill.title.toUpperCase()
-      ctx.fillText(`GROUP: ${grpName}`, 32, 125)
-      ctx.fillText(`EXPENSE: ${txName}`, 32, 147)
-      ctx.fillText(`DATE: ${dateStr}`, 32, 169)
-      ctx.fillText(`TIME: ${timeStr.toUpperCase()}`, 32, 191)
-
-      // Separator line
-      drawDashedLine(210)
-
-      // Table Header: QTY, ITEM, AMT
-      ctx.font = 'bold 15px "Courier New", Courier, monospace'
-      ctx.fillText('QTY  ITEM', 32, 230)
+      // Total Amount
+      ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#939495'
       ctx.textAlign = 'right'
-      ctx.fillText('AMT', width - 32, 230)
+      ctx.fillText('TOTAL AMOUNT', x + w - 36, currentY)
+      
+      ctx.font = '700 16px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#ff5f00'
+      ctx.fillText(formatPHP(bill.total_amount), x + w - 36, currentY + 20)
+
+      // Date & Time
+      currentY += 50
+      ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#939495'
       ctx.textAlign = 'left'
+      ctx.fillText('DATE & TIME', x + 36, currentY)
 
-      drawDashedLine(242)
+      const dateObj = new Date(bill.created_at)
+      const dateOptions = { day: '2-digit', month: 'short', year: 'numeric' }
+      const formattedDate = dateObj.toLocaleDateString('en-US', dateOptions)
+      const formattedTime = dateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
+      
+      ctx.font = '700 13px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#1b1c1c'
+      ctx.fillText(`${formattedDate} • ${formattedTime}`, x + 36, currentY + 20)
 
-      // Render Items rows
-      ctx.font = '15px "Courier New", Courier, monospace'
-      let currentY = 265
+      // 6. Items list Section
+      currentY += 50
+      ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#939495'
+      ctx.fillText('ITEMS & SHARES', x + 36, currentY)
+
+      const totalMembers = members.length
+      currentY += 12
 
       if (bill.items && bill.items.length > 0) {
         bill.items.forEach((item) => {
-          const qtyStr = '01'
-          const itemName = item.name.toUpperCase()
-          const itemPriceStr = formatPHP(item.price)
-
-          ctx.fillText(`${qtyStr}  ${itemName.slice(0, 22)}`, 32, currentY)
-          ctx.textAlign = 'right'
-          ctx.fillText(itemPriceStr, width - 32, currentY)
+          currentY += 18
+          // Item Name
+          ctx.font = '600 13px "Inter", "Segoe UI", sans-serif'
+          ctx.fillStyle = '#1b1c1c'
           ctx.textAlign = 'left'
+          ctx.fillText(item.name.toUpperCase().slice(0, 32), x + 36, currentY)
 
+          // Item Price
+          ctx.font = '700 13px "Inter", "Segoe UI", sans-serif'
+          ctx.textAlign = 'right'
+          ctx.fillText(formatPHP(item.price), x + w - 36, currentY)
+
+          // Item Shares
           const assignedNames = (item.assigned_to || [])
             .map(uid => {
               const m = members.find(mem => mem.user_id === uid)
               return m ? m.username : ''
             })
             .filter(Boolean)
-            .join(', ')
 
-          ctx.font = 'italic 12px "Courier New", Courier, monospace'
-          ctx.fillStyle = '#6c6c6c'
-          ctx.fillText(`     Shares: ${assignedNames || 'Everyone'}`, 32, currentY + 18)
+          let sharedText = ''
+          if (assignedNames.length === 0 || assignedNames.length === totalMembers) {
+            sharedText = 'Shared by Everyone'
+          } else {
+            sharedText = `Shared by ${assignedNames.join(', ')}`
+          }
 
-          ctx.fillStyle = '#1c1b1c'
-          ctx.font = '15px "Courier New", Courier, monospace'
-          currentY += 46
+          ctx.font = '500 11px "Inter", "Segoe UI", sans-serif'
+          ctx.fillStyle = '#71717a'
+          ctx.textAlign = 'left'
+          ctx.fillText(sharedText, x + 36, currentY + 16)
+
+          currentY += 28
         })
       } else {
-        ctx.fillText(`01  ${bill.title.toUpperCase().slice(0, 22)}`, 32, currentY)
-        ctx.textAlign = 'right'
-        ctx.fillText(formatPHP(bill.total_amount), width - 32, currentY)
+        currentY += 18
+        // Single Item
+        ctx.font = '600 13px "Inter", "Segoe UI", sans-serif'
+        ctx.fillStyle = '#1b1c1c'
         ctx.textAlign = 'left'
+        ctx.fillText(bill.title.toUpperCase().slice(0, 32), x + 36, currentY)
 
-        const assignedNames = involvedMembers.map(b => b.user.username).join(', ')
-        ctx.font = 'italic 12px "Courier New", Courier, monospace'
-        ctx.fillStyle = '#6c6c6c'
-        ctx.fillText(`     Shares: ${assignedNames || 'Everyone'}`, 32, currentY + 18)
+        ctx.font = '700 13px "Inter", "Segoe UI", sans-serif'
+        ctx.textAlign = 'right'
+        ctx.fillText(formatPHP(bill.total_amount), x + w - 36, currentY)
 
-        ctx.fillStyle = '#1c1b1c'
-        ctx.font = '15px "Courier New", Courier, monospace'
-        currentY += 46
+        ctx.font = '500 11px "Inter", "Segoe UI", sans-serif'
+        ctx.fillStyle = '#71717a'
+        ctx.textAlign = 'left'
+        ctx.fillText('Shared by Everyone', x + 36, currentY + 16)
+
+        currentY += 28
       }
 
-      // Separator line
-      drawDashedLine(currentY)
-      currentY += 28
-
-      // Totals
-      ctx.font = 'bold 15px "Courier New", Courier, monospace'
-      ctx.fillText('ITEM COUNT:', 32, currentY)
-      ctx.textAlign = 'right'
-      ctx.fillText(`${itemRowsCount}`, width - 32, currentY)
+      // 7. Payment Box (Card style)
+      currentY += 12
+      const boxX = x + 36
+      const boxY = currentY
+      const boxW = w - 72
+      const boxH = settlementBoxHeight
+      
+      // Soft card background
+      ctx.fillStyle = '#fbfbfb'
+      ctx.strokeStyle = '#e4e2e2'
+      ctx.lineWidth = 1
+      drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 16)
+      ctx.fill()
+      ctx.stroke()
+      
+      // Paid By icon indicator
+      ctx.fillStyle = 'rgba(255, 95, 0, 0.08)'
+      drawRoundedRect(ctx, boxX + 16, boxY + 16, 32, 32, 8)
+      ctx.fill()
+      
+      ctx.fillStyle = '#ff5f00'
+      ctx.font = 'bold 12px "Courier New"'
+      ctx.textAlign = 'center'
+      ctx.fillText('₱', boxX + 32, boxY + 36)
       ctx.textAlign = 'left'
-      currentY += 22
-
-      ctx.fillText('TOTAL AMOUNT:', 32, currentY)
-      ctx.textAlign = 'right'
-      ctx.fillText(formatPHP(bill.total_amount), width - 32, currentY)
-      ctx.textAlign = 'left'
-      currentY += 22
-
-      ctx.fillText('PAID BY:', 32, currentY)
-      ctx.textAlign = 'right'
-
+      
+      // Payer details
       const currentUserMember = members.find(m => m.user_id === user?.id)
       const currentUserUsername = currentUserMember ? currentUserMember.username : (user?.username || 'YOU')
       const payerName = (bill.paid_by === user?.id ? currentUserUsername : bill.payer_name).toUpperCase()
-      ctx.fillText(payerName, width - 32, currentY)
+
+      ctx.font = '700 9px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#939495'
+      ctx.fillText('PAID BY', boxX + 60, boxY + 27)
+      ctx.font = '700 13px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#1b1c1c'
+      ctx.fillText(payerName, boxX + 60, boxY + 43)
+      
+      ctx.textAlign = 'right'
+      ctx.font = '700 14px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#1b1c1c'
+      ctx.fillText(formatPHP(bill.total_amount), boxX + boxW - 16, boxY + 35)
+      ctx.textAlign = 'left'
+      
+      // Card divider
+      ctx.beginPath()
+      ctx.strokeStyle = '#f0efef'
+      ctx.moveTo(boxX + 16, boxY + 60)
+      ctx.lineTo(boxX + boxW - 16, boxY + 60)
+      ctx.stroke()
+      
+      // Settled / Debt List
+      ctx.font = '700 8px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#939495'
+      ctx.fillText('MEMBER', boxX + 16, boxY + 78)
+      
+      ctx.textAlign = 'right'
+      ctx.font = '700 8px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#939495'
+      ctx.fillText('DEBT AMOUNT', boxX + boxW - 16, boxY + 78)
+      
+      ctx.font = '600 12px "Inter", "Segoe UI", sans-serif'
+      if (listMembers.length === 0) {
+        ctx.textAlign = 'left'
+        ctx.fillStyle = '#16a34a'
+        ctx.fillText('No other members', boxX + 16, boxY + 102)
+      } else {
+        listMembers.forEach((m, idx) => {
+          const rowY = boxY + 102 + (idx * 24)
+          
+          // Draw member name
+          ctx.textAlign = 'left'
+          ctx.fillStyle = '#1b1c1c'
+          ctx.fillText(m.user.username, boxX + 16, rowY)
+          
+          // Draw debt amount
+          ctx.textAlign = 'right'
+          if (m.isSettled) {
+            ctx.fillStyle = '#16a34a' // Green color for settled
+            ctx.fillText(formatPHP(0), boxX + boxW - 16, rowY)
+          } else {
+            ctx.fillStyle = '#ba1a1a' // Red color for outstanding debt
+            ctx.fillText(formatPHP(m.amount), boxX + boxW - 16, rowY)
+          }
+        })
+      }
       ctx.textAlign = 'left'
 
-      currentY += 16
-      drawDashedLine(currentY)
-      currentY += 34
+      // 8. Bottom horizontal perforated line
+      currentY += boxH + 16
+      ctx.beginPath()
+      ctx.setLineDash([4, 6])
+      ctx.strokeStyle = '#e4dfe0'
+      ctx.lineWidth = 2
+      ctx.moveTo(x + 12, currentY)
+      ctx.lineTo(x + w - 12, currentY)
+      ctx.stroke()
+      ctx.setLineDash([])
 
-      // Settlement Status
-      ctx.font = 'bold 15px "Courier New", Courier, monospace'
-      ctx.fillText('SETTLEMENT STATUS', 32, currentY)
-      currentY += 12
-
-      involvedMembers.forEach(b => {
-        currentY += 24
-        ctx.font = '15px "Courier New", Courier, monospace'
-        const name = b.user.username.toUpperCase()
-        let status = 'PENDING'
-        if (b.isPayer) status = 'PAID (PAYER)'
-        else if (b.isSettled) status = 'SETTLED'
-
-        ctx.fillText(name, 32, currentY)
-        ctx.textAlign = 'right'
-        if (status.startsWith('PAID') || status === 'SETTLED') {
-          ctx.fillStyle = '#1b7a2d'
-        } else {
-          ctx.fillStyle = '#b71c1c'
-        }
-        ctx.fillText(status, width - 32, currentY)
-        ctx.textAlign = 'left'
-        ctx.fillStyle = '#1c1b1c'
-      })
-
-      currentY += 22
-      drawDashedLine(currentY)
-      currentY += 34
-
-      ctx.font = 'bold 13px "Courier New", Courier, monospace'
-      ctx.textAlign = 'center'
-      ctx.fillText('THANK YOU FOR SPLITTING!', width / 2, currentY)
-      currentY += 20
-
-      // QR Code
+      // 9. Centered QR Code
+      currentY += 24
       const qrImg = new Image()
       qrImg.src = qrDataUrl
       await new Promise((resolve) => {
         qrImg.onload = resolve
       })
-      ctx.drawImage(qrImg, width / 2 - 65, currentY, 130, 130)
-      currentY += 146
+      ctx.drawImage(qrImg, 300 - 65, currentY, 130, 130)
 
-      ctx.font = 'bold 11px "Courier New", Courier, monospace'
-      ctx.fillText('SCAN TO JOIN THE GROUP', width / 2, currentY)
+      // QR Code Instructions
+      currentY += 145
+      ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#939495'
+      ctx.textAlign = 'center'
+      ctx.fillText('SCAN TO JOIN THE GROUP', 300, currentY)
 
-      ctx.font = '10px "Courier New", Courier, monospace'
-      ctx.fillStyle = '#6c6c6c'
-      ctx.fillText('kalaphati.vercel.app', width / 2, currentY + 16)
+      ctx.font = '600 11px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#ff5f00'
+      ctx.fillText('kalaphati.vercel.app', 300, currentY + 18)
 
-      // Download
+      // 10. Draw bottom wavy scallops visual cutout
+      ctx.fillStyle = '#fff1eb'
+      const scallopRadius = 14
+      const numScallops = 19
+      const scallopSpacing = w / numScallops // 536 / 19 = 28.21
+      const bottomY = y + ticketHeight
+      for (let i = 0; i < numScallops; i++) {
+        const sx = x + (i * scallopSpacing) + (scallopSpacing / 2)
+        ctx.beginPath()
+        ctx.arc(sx, bottomY, scallopRadius, 0, Math.PI, true)
+        ctx.fill()
+      }
+
+      // Trigger download
       const dataURL = canvas.toDataURL('image/png')
       const link = document.createElement('a')
       const orderNum = bill.id ? bill.id.slice(-4).toUpperCase() : '0001'
