@@ -187,10 +187,7 @@ export default function DashboardPage() {
         {/* Favorite Groups */}
         <div className="db-card db-groups-card">
           <div className="db-section-header">
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-              <h4 className="db-section-title">Favorite Groups</h4>
-              <span style={{ fontSize: '11px', color: 'var(--color-secondary)', fontWeight: '400', opacity: 0.8 }}>(Up to 3 shown)</span>
-            </div>
+            <h4 className="db-section-title">Favorite Groups</h4>
             {groups.length > 0 && (
               <button onClick={() => navigate('/groups')} className="db-see-all">See All</button>
             )}
