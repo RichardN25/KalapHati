@@ -2,13 +2,14 @@ import { useEffect, useState, useCallback } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useGroups } from '../../context/GroupsContext'
-import { formatPHP, getInitials, GROUP_ICONS, truncate } from '../../lib/constants'
+import { formatPHP, getInitials, GROUP_ICONS, truncate, getInviteUrl } from '../../lib/constants'
 import * as db from '../../lib/supabase'
 import ShareGroupModal from '../../components/groups/ShareGroupModal'
 import { useBills } from '../../context/BillsContext'
 import LogExpenseModal from '../../components/bills/LogExpenseModal'
 import TransactionDetailModal from '../../components/bills/TransactionDetailModal'
 import Modal from '../../components/ui/Modal'
+import QRCode from 'qrcode'
 
 /**
  * GroupDetailPage — matches Stitch "group_details_full_width_activity_extended_nav" screen.
@@ -212,6 +213,332 @@ export default function GroupDetailPage() {
     } catch (err) {
       alert(err.message)
       setOperatingPerson(false)
+    }
+  }
+
+  async function handleDownloadBalancesReceipt() {
+    try {
+      const activeDebts = groupBalances.filter(b => b.amount > 0)
+      const inviteUrl = getInviteUrl(group.code)
+
+      // Load groups.svg icon
+      const iconImg = new Image()
+      iconImg.src = '/groups.svg'
+      await new Promise((resolve) => {
+        iconImg.onload = resolve
+        iconImg.onerror = () => {
+          console.warn('Could not load groups.svg, using vector fallback')
+          resolve()
+        }
+      })
+
+      // Calculate ticket sizes dynamically
+      const rowHeight = 32
+      const listHeight = activeDebts.length > 0 ? activeDebts.length * rowHeight : 70
+      const settlementBoxHeight = 80 + listHeight
+
+      const y = 32
+      const ticketTopHeight = 190
+      const yNotch = y + ticketTopHeight
+
+      let calcY = yNotch + 40
+      calcY += 50 + 50 // Meta details
+      calcY += settlementBoxHeight + 16 // Balances ledger box
+      calcY += 24 + 145 + 20 + 26 // QR Section
+
+      const ticketHeight = calcY - y
+      const canvasWidth = 600
+      const canvasHeight = ticketHeight + 64
+
+      const scale = 2
+      const canvas = document.createElement('canvas')
+      canvas.width = canvasWidth * scale
+      canvas.height = canvasHeight * scale
+      const ctx = canvas.getContext('2d')
+      ctx.scale(scale, scale)
+
+      // Helper function to draw rounded rectangles
+      function drawRoundedRect(ctx, x, y, width, height, radius) {
+        ctx.beginPath()
+        ctx.moveTo(x + radius, y)
+        ctx.lineTo(x + width - radius, y)
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius)
+        ctx.lineTo(x + width, y + height - radius)
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height)
+        ctx.lineTo(x + radius, y + height)
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius)
+        ctx.lineTo(x, y + radius)
+        ctx.quadraticCurveTo(x, y, x + radius, y)
+        ctx.closePath()
+      }
+
+      // 1. Draw peach/white gradient background
+      const bgGrad = ctx.createLinearGradient(0, 0, canvasWidth, canvasHeight)
+      bgGrad.addColorStop(0, '#fdfcfb')
+      bgGrad.addColorStop(1, '#fff1eb')
+      ctx.fillStyle = bgGrad
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight)
+
+      // 2. Draw modern Ticket Card shape with left/right circular cutouts
+      const x = 32
+      const w = 536
+      const h = ticketHeight
+      const r = 24
+      const notchRadius = 14
+
+      // Draw shadow
+      ctx.fillStyle = '#ffffff'
+      ctx.shadowColor = 'rgba(166, 59, 0, 0.08)'
+      ctx.shadowBlur = 28
+      ctx.shadowOffsetY = 12
+      
+      ctx.beginPath()
+      ctx.moveTo(x + r, y)
+      ctx.lineTo(x + w - r, y)
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r)
+      ctx.lineTo(x + w, yNotch - notchRadius)
+      ctx.arc(x + w, yNotch, notchRadius, -Math.PI / 2, Math.PI / 2, true)
+      ctx.lineTo(x + w, y + h - r)
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h)
+      ctx.lineTo(x + r, y + h)
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r)
+      ctx.lineTo(x, yNotch + notchRadius)
+      ctx.arc(x, yNotch, notchRadius, Math.PI / 2, -Math.PI / 2, true)
+      ctx.lineTo(x, y + r)
+      ctx.quadraticCurveTo(x, y, x + r, y)
+      ctx.closePath()
+      ctx.fill()
+
+      // Turn off shadow for content
+      ctx.shadowColor = 'transparent'
+      ctx.shadowBlur = 0
+      ctx.shadowOffsetY = 0
+
+      // 3. Draw Ticket Top Content
+      // Orange rounded icon box
+      ctx.fillStyle = '#ff5f00'
+      const iconX = 300 - 27
+      const iconY = y + 24
+      drawRoundedRect(ctx, iconX, iconY, 54, 54, 14)
+      ctx.fill()
+
+      if (iconImg.complete && iconImg.naturalWidth > 0) {
+        ctx.drawImage(iconImg, iconX + 11, iconY + 11, 32, 32)
+      } else {
+        // Vector group icon inside orange square (silhouette of people) - Fallback
+        ctx.strokeStyle = '#ffffff'
+        ctx.lineWidth = 3
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        
+        // Draw 3 people silhouette:
+        // Left person
+        ctx.beginPath()
+        ctx.arc(290, 46 + 24, 5, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(290, 59 + 24, 9, Math.PI, 0)
+        ctx.stroke()
+
+        // Right person
+        ctx.beginPath()
+        ctx.arc(310, 46 + 24, 5, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(310, 59 + 24, 9, Math.PI, 0)
+        ctx.stroke()
+
+        // Center main person (foreground/slightly larger)
+        ctx.fillStyle = '#ff5f00'
+        ctx.beginPath()
+        ctx.arc(300, 43 + 24, 6, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.stroke()
+        
+        ctx.beginPath()
+        ctx.arc(300, 58 + 24, 11, Math.PI, 0)
+        ctx.fill()
+        ctx.stroke()
+      }
+
+      // Title
+      ctx.font = '700 24px "Manrope", "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#1b1c1c'
+      ctx.textAlign = 'center'
+      ctx.fillText(group.name, 300, y + 115)
+
+      // Subtitle
+      ctx.font = '500 13px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#5f5e5f'
+      ctx.fillText('Group Balances & Settlements Ledger', 300, y + 138)
+
+      // 4. Perforated line at notches
+      ctx.beginPath()
+      ctx.setLineDash([4, 6])
+      ctx.strokeStyle = '#e4dfe0'
+      ctx.lineWidth = 2
+      ctx.moveTo(x + notchRadius + 6, yNotch)
+      ctx.lineTo(x + w - notchRadius - 6, yNotch)
+      ctx.stroke()
+      ctx.setLineDash([])
+
+      // 5. Meta section
+      let currentY = yNotch + 36
+      
+      // Group Code
+      ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#939495'
+      ctx.textAlign = 'left'
+      ctx.fillText('GROUP CODE', x + 36, currentY)
+      
+      ctx.font = '700 14px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#ff5f00'
+      ctx.fillText(group.code || '000000', x + 36, currentY + 20)
+
+      // Total Debt
+      const totalOwed = activeDebts.reduce((sum, d) => sum + d.amount, 0)
+      ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#939495'
+      ctx.textAlign = 'right'
+      ctx.fillText('TOTAL PENDING SETTLEMENTS', x + w - 36, currentY)
+      
+      ctx.font = '700 16px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#1b1c1c'
+      ctx.fillText(formatPHP(totalOwed), x + w - 36, currentY + 20)
+
+      currentY += 45
+
+      // Perforated line before ledger
+      ctx.beginPath()
+      ctx.setLineDash([4, 6])
+      ctx.strokeStyle = '#e4dfe0'
+      ctx.lineWidth = 2
+      ctx.moveTo(x + 36, currentY)
+      ctx.lineTo(x + w - 36, currentY)
+      ctx.stroke()
+      ctx.setLineDash([])
+
+      currentY += 24
+
+      // 6. Ledger box container
+      const boxX = x + 20
+      const boxW = w - 40
+      const boxH = settlementBoxHeight
+      const boxY = currentY
+
+      ctx.fillStyle = '#faf8f7'
+      drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 16)
+      ctx.fill()
+      
+      ctx.strokeStyle = '#eae6e5'
+      ctx.lineWidth = 1
+      ctx.stroke()      // Header labels inside box
+      ctx.font = '700 8px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#939495'
+      
+      // Column 1
+      ctx.textAlign = 'left'
+      ctx.fillText('WHO OWES', boxX + 16, boxY + 30)
+
+      // Column 2
+      ctx.fillText('WHO IS OWED', boxX + 190, boxY + 30)
+
+      // Column 3
+      ctx.textAlign = 'right'
+      ctx.fillText('AMOUNT', boxX + boxW - 16, boxY + 30)
+
+      ctx.beginPath()
+      ctx.strokeStyle = '#eae6e5'
+      ctx.lineWidth = 1
+      ctx.moveTo(boxX + 16, boxY + 44)
+      ctx.lineTo(boxX + boxW - 16, boxY + 44)
+      ctx.stroke()
+
+      ctx.font = '600 12px "Inter", "Segoe UI", sans-serif'
+      if (activeDebts.length === 0) {
+        ctx.textAlign = 'center'
+        ctx.fillStyle = '#16a34a'
+        ctx.fillText('🎉 Everyone is fully settled!', 300, boxY + 68)
+      } else {
+        activeDebts.forEach((debt, idx) => {
+          const rowY = boxY + 68 + (idx * rowHeight)
+          const debtor = members.find(m => m.user_id === debt.from)?.username || 'Unknown'
+          const creditor = members.find(m => m.user_id === debt.to)?.username || 'Unknown'
+          
+          // Column 1: Who owes
+          ctx.textAlign = 'left'
+          ctx.fillStyle = '#1b1c1c'
+          ctx.fillText(debtor, boxX + 16, rowY)
+          
+          // Column 2: Who is owed
+          ctx.fillStyle = '#5f5e5f'
+          ctx.fillText(creditor, boxX + 190, rowY)
+          
+          // Column 3: Amount
+          ctx.textAlign = 'right'
+          ctx.fillStyle = '#ba1a1a'
+          ctx.fillText(formatPHP(debt.amount), boxX + boxW - 16, rowY)
+        })
+      }
+      ctx.textAlign = 'left'
+
+      // 7. Bottom perforated line
+      currentY += boxH + 16
+      ctx.beginPath()
+      ctx.setLineDash([4, 6])
+      ctx.strokeStyle = '#e4dfe0'
+      ctx.lineWidth = 2
+      ctx.moveTo(x + 12, currentY)
+      ctx.lineTo(x + w - 12, currentY)
+      ctx.stroke()
+      ctx.setLineDash([])
+
+      // 8. Generate and Draw QR Code
+      currentY += 24
+      const qrDataUrl = await QRCode.toDataURL(inviteUrl, {
+        margin: 1,
+        color: { dark: '#1c1b1c', light: '#ffffff' }
+      })
+      const qrImg = new Image()
+      qrImg.src = qrDataUrl
+      await new Promise((resolve) => {
+        qrImg.onload = resolve
+      })
+      ctx.drawImage(qrImg, 300 - 65, currentY, 130, 130)
+
+      // QR Instructions
+      currentY += 145
+      ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#939495'
+      ctx.textAlign = 'center'
+      ctx.fillText('SCAN TO JOIN THE GROUP', 300, currentY)
+
+      ctx.font = '600 11px "Inter", "Segoe UI", sans-serif'
+      ctx.fillStyle = '#ff5f00'
+      ctx.fillText('kalaphati.vercel.app', 300, currentY + 18)
+
+      // 9. Bottom wavy scallops visual cutout
+      ctx.fillStyle = '#fff1eb'
+      const scallopRadius = 14
+      const numScallops = 19
+      const scallopSpacing = w / numScallops
+      const bottomY = y + ticketHeight
+      for (let i = 0; i < numScallops; i++) {
+        const sx = x + (i * scallopSpacing) + (scallopSpacing / 2)
+        ctx.beginPath()
+        ctx.arc(sx, bottomY, scallopRadius, 0, Math.PI, true)
+        ctx.fill()
+      }
+
+      // Download trigger
+      const imgUrl = canvas.toDataURL('image/png')
+      const link = document.createElement('a')
+      link.download = `${group.name.replace(/\s+/g, '_')}_Balances.png`
+      link.href = imgUrl
+      link.click()
+    } catch (err) {
+      console.error('Failed to generate balances receipt:', err)
+      alert('Could not generate receipt image.')
     }
   }
 
@@ -509,6 +836,20 @@ export default function GroupDetailPage() {
             >
               <span className="hidden sm:inline">Add Person</span>
               <span className="inline sm:hidden material-symbols-outlined" style={{ fontSize: '20px' }}>person_add</span>
+            </button>
+            <button
+              onClick={handleDownloadBalancesReceipt}
+              className="db-btn-outline flex items-center justify-center p-2 sm:px-4 gap-2"
+              title="Receipt"
+              style={{
+                background: 'rgba(255, 95, 0, 0.08)',
+                color: 'var(--color-primary)',
+                border: '1px solid rgba(255, 95, 0, 0.2)',
+                boxShadow: 'none',
+              }}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>receipt_long</span>
+              <span className="hidden sm:inline">Receipt</span>
             </button>
           </div>
         </div>

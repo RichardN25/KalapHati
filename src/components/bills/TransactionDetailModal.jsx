@@ -149,10 +149,12 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       const canvasWidth = 600
       const canvasHeight = ticketHeight + 64
 
+      const scale = 2
       const canvas = document.createElement('canvas')
-      canvas.width = canvasWidth
-      canvas.height = canvasHeight
+      canvas.width = canvasWidth * scale
+      canvas.height = canvasHeight * scale
       const ctx = canvas.getContext('2d')
+      ctx.scale(scale, scale)
 
       // Helper function to draw rounded rectangles
       function drawRoundedRect(ctx, x, y, width, height, radius) {
@@ -301,15 +303,17 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       // 5. Transaction details (Meta Section)
       let currentY = yNotch + 36
       
-      // Ticket ID
+      // Transaction Name
       ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#939495'
       ctx.textAlign = 'left'
-      ctx.fillText('TICKET ID', x + 36, currentY)
+      ctx.fillText('TRANSACTION NAME', x + 36, currentY)
       
       ctx.font = '700 14px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#1b1c1c'
-      ctx.fillText(`#${bill.id ? bill.id.slice(-8).toUpperCase() : '00000000'}`, x + 36, currentY + 20)
+      const titleText = bill.title || 'Unnamed Expense'
+      const truncatedTitle = titleText.length > 25 ? titleText.slice(0, 23) + '...' : titleText
+      ctx.fillText(truncatedTitle, x + 36, currentY + 20)
 
       // Total Amount
       ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
@@ -321,12 +325,15 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       ctx.fillStyle = '#ff5f00'
       ctx.fillText(formatPHP(bill.total_amount), x + w - 36, currentY + 20)
 
-      // Date & Time
+      // Date & Time (Left) & Group Name (Right)
       currentY += 50
       ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#939495'
       ctx.textAlign = 'left'
       ctx.fillText('DATE & TIME', x + 36, currentY)
+
+      ctx.textAlign = 'right'
+      ctx.fillText('GROUP', x + w - 36, currentY)
 
       const dateObj = new Date(bill.created_at)
       const dateOptions = { day: '2-digit', month: 'short', year: 'numeric' }
@@ -335,12 +342,19 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       
       ctx.font = '700 13px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#1b1c1c'
+      ctx.textAlign = 'left'
       ctx.fillText(`${formattedDate} • ${formattedTime}`, x + 36, currentY + 20)
+
+      ctx.textAlign = 'right'
+      const groupNameText = group?.name || 'Unknown Group'
+      const truncatedGroupName = groupNameText.length > 20 ? groupNameText.slice(0, 18) + '...' : groupNameText
+      ctx.fillText(truncatedGroupName, x + w - 36, currentY + 20)
 
       // 6. Items list Section
       currentY += 50
       ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#939495'
+      ctx.textAlign = 'left'
       ctx.fillText('ITEMS & SHARES', x + 36, currentY)
 
       const totalMembers = members.length
