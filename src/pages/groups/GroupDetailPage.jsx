@@ -85,6 +85,7 @@ export default function GroupDetailPage() {
   // Edit group form states
   const [editForm, setEditForm] = useState({ name: '', pin: '', icon: '', iconColor: '' })
   const [savingEdit, setSavingEdit] = useState(false)
+  const [heartAnimating, setHeartAnimating] = useState(false)
 
   const isOwner = group?.owner_id === user?.id
 
@@ -402,16 +403,21 @@ export default function GroupDetailPage() {
 
         <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto mt-2 lg:mt-0">
           <button
-            onClick={() => toggleFavorite(groupId)}
+            onClick={() => {
+              toggleFavorite(groupId)
+              setHeartAnimating(true)
+            }}
             className="db-btn-outline w-full sm:w-auto justify-center"
             style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
             <span
-              className="material-symbols-outlined"
+              className={`material-symbols-outlined ${heartAnimating ? 'animate-heart-pop' : ''}`}
+              onAnimationEnd={() => setHeartAnimating(false)}
               style={{
                 fontSize: '18px',
                 fontVariationSettings: isFav ? "'FILL' 1" : "'FILL' 0",
-                color: isFav ? 'rgb(240, 17, 139)' : 'inherit'
+                color: isFav ? 'rgb(240, 17, 139)' : 'inherit',
+                display: 'inline-block'
               }}
             >
               favorite

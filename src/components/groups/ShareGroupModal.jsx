@@ -10,6 +10,7 @@ import { getInviteUrl } from '../../lib/constants'
 export default function ShareGroupModal({ isOpen, onClose, group }) {
   const canvasRef = useRef(null)
   const [copied, setCopied] = useState(false)
+  const [copiedCode, setCopiedCode] = useState(false)
   const inviteUrl = group ? getInviteUrl(group.code) : ''
 
   // Generate QR code onto canvas whenever the modal opens or group changes
@@ -30,6 +31,16 @@ export default function ShareGroupModal({ isOpen, onClose, group }) {
     } catch {
       // Fallback: select the input text
       document.getElementById('invite-link-input')?.select()
+    }
+  }
+
+  async function handleCopyCode() {
+    try {
+      await navigator.clipboard.writeText(group.code)
+      setCopiedCode(true)
+      setTimeout(() => setCopiedCode(false), 2000)
+    } catch (e) {
+      console.error(e)
     }
   }
 
@@ -57,9 +68,38 @@ export default function ShareGroupModal({ isOpen, onClose, group }) {
         {/* Group code badge */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '-8px' }}>
           <span style={{ fontSize: '12px', color: 'var(--color-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Group Code</span>
-          <span style={{ padding: '4px 12px', backgroundColor: 'var(--color-primary-fixed)', color: 'var(--color-primary)', fontWeight: 600, fontSize: '14px', borderRadius: '9999px', letterSpacing: '0.1em' }}>
-            {group.code}
-          </span>
+          <button
+            type="button"
+            onClick={handleCopyCode}
+            title="Click to copy Group Code"
+            style={{
+              padding: '4px 12px',
+              backgroundColor: copiedCode ? 'var(--color-success-container)' : 'var(--color-primary-fixed)',
+              color: copiedCode ? 'var(--color-success)' : 'var(--color-primary)',
+              fontWeight: 600,
+              fontSize: '14px',
+              borderRadius: '9999px',
+              letterSpacing: '0.1em',
+              border: 'none',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              transition: 'all 0.2s',
+              outline: 'none'
+            }}
+            onMouseEnter={(e) => {
+              if (!copiedCode) e.currentTarget.style.backgroundColor = '#ffd1be'
+            }}
+            onMouseLeave={(e) => {
+              if (!copiedCode) e.currentTarget.style.backgroundColor = 'var(--color-primary-fixed)'
+            }}
+          >
+            <span>{group.code}</span>
+            <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>
+              {copiedCode ? 'check' : 'content_copy'}
+            </span>
+          </button>
         </div>
 
         {/* Invite link */}
