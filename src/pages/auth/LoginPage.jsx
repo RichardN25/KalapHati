@@ -234,10 +234,9 @@ export default function LoginPage() {
 
         <div className="relative z-10 w-full max-w-md animate-scale-in">
           <div
-            className="rounded-xl border border-white/50 bg-white/80 backdrop-blur-xl"
+            className="rounded-xl border border-white/50 bg-white/80 backdrop-blur-xl p-6 sm:p-12"
             style={{
               boxShadow: '0px 20px 50px rgba(166, 59, 0, 0.12)',
-              padding: '48px',
             }}
           >
             <div className="flex flex-col" style={{ gap: '32px' }}>
