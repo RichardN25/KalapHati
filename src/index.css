@@ -2881,16 +2881,16 @@
 }
 
 .lem-delete-btn {
-  background: none;
-  border: none;
-  color: var(--color-surface-container-high);
+  background: rgba(220, 38, 38, 0.05);
+  border: 1px solid rgba(220, 38, 38, 0.15);
+  color: var(--color-error);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
-  border-radius: 6px;
-  transition: color 0.15s, background 0.15s;
+  padding: 6px;
+  border-radius: 8px;
+  transition: all 0.15s ease-in-out;
 }
 
 .lem-delete-btn .material-symbols-outlined {
@@ -2900,10 +2900,14 @@
 .lem-delete-btn:hover:not(:disabled) {
   color: var(--color-error);
   background: var(--color-error-container);
+  border-color: rgba(220, 38, 38, 0.3);
 }
 
 .lem-delete-btn:disabled {
-  opacity: 0.3;
+  opacity: 0.25;
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-outline-variant);
   cursor: not-allowed;
 }
 
