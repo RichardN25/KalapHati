@@ -131,7 +131,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
 
       // Calculate sizes dynamically
       const itemRowsCount = bill.items && bill.items.length > 0 ? bill.items.length : 1
-      
+
       const y = 32
       const ticketTopHeight = 190
       const yNotch = y + ticketTopHeight
@@ -190,7 +190,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       ctx.shadowColor = 'rgba(166, 59, 0, 0.08)'
       ctx.shadowBlur = 28
       ctx.shadowOffsetY = 12
-      
+
       // Path with notches
       ctx.beginPath()
       ctx.moveTo(x + r, y)
@@ -227,7 +227,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       ctx.lineWidth = 3
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
-      
+
       // 1. Draw main paper sheet
       ctx.beginPath()
       // Jagged top edge
@@ -244,7 +244,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       ctx.moveTo(288, 71)
       ctx.lineTo(288, 91)
       ctx.stroke()
-      
+
       // 2. Draw bottom roll/fold
       ctx.beginPath()
       ctx.moveTo(288, 91)
@@ -256,7 +256,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       ctx.arcTo(284, 91, 288, 91, 4)
       ctx.closePath()
       ctx.stroke()
-      
+
       // 3. Draw checklist items (horizontal lines with dots on the right)
       ctx.lineWidth = 2.5
       ctx.beginPath()
@@ -265,13 +265,13 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       ctx.lineTo(303, 76)
       ctx.moveTo(307, 76)
       ctx.lineTo(308, 76)
-      
+
       // Middle row
       ctx.moveTo(293, 82)
       ctx.lineTo(303, 82)
       ctx.moveTo(307, 82)
       ctx.lineTo(308, 82)
-      
+
       // Bottom row
       ctx.moveTo(293, 88)
       ctx.lineTo(303, 88)
@@ -302,13 +302,13 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
 
       // 5. Transaction details (Meta Section)
       let currentY = yNotch + 36
-      
+
       // Transaction Name
       ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#939495'
       ctx.textAlign = 'left'
       ctx.fillText('TRANSACTION NAME', x + 36, currentY)
-      
+
       ctx.font = '700 14px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#1b1c1c'
       const titleText = bill.title || 'Unnamed Expense'
@@ -320,7 +320,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       ctx.fillStyle = '#939495'
       ctx.textAlign = 'right'
       ctx.fillText('TOTAL AMOUNT', x + w - 36, currentY)
-      
+
       ctx.font = '700 16px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#ff5f00'
       ctx.fillText(formatPHP(bill.total_amount), x + w - 36, currentY + 20)
@@ -339,7 +339,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       const dateOptions = { day: '2-digit', month: 'short', year: 'numeric' }
       const formattedDate = dateObj.toLocaleDateString('en-US', dateOptions)
       const formattedTime = dateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
-      
+
       ctx.font = '700 13px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#1b1c1c'
       ctx.textAlign = 'left'
@@ -422,7 +422,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       const boxY = currentY
       const boxW = w - 72
       const boxH = settlementBoxHeight
-      
+
       // Soft card background
       ctx.fillStyle = '#fbfbfb'
       ctx.strokeStyle = '#e4e2e2'
@@ -430,18 +430,18 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 16)
       ctx.fill()
       ctx.stroke()
-      
+
       // Paid By icon indicator
       ctx.fillStyle = 'rgba(255, 95, 0, 0.08)'
       drawRoundedRect(ctx, boxX + 16, boxY + 16, 32, 32, 8)
       ctx.fill()
-      
+
       ctx.fillStyle = '#ff5f00'
       ctx.font = 'bold 12px "Courier New"'
       ctx.textAlign = 'center'
       ctx.fillText('₱', boxX + 32, boxY + 36)
       ctx.textAlign = 'left'
-      
+
       // Payer details
       const currentUserMember = members.find(m => m.user_id === user?.id)
       const currentUserUsername = currentUserMember ? currentUserMember.username : (user?.username || 'YOU')
@@ -453,30 +453,30 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       ctx.font = '700 13px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#1b1c1c'
       ctx.fillText(payerName, boxX + 60, boxY + 43)
-      
+
       ctx.textAlign = 'right'
       ctx.font = '700 14px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#1b1c1c'
       ctx.fillText(formatPHP(bill.total_amount), boxX + boxW - 16, boxY + 35)
       ctx.textAlign = 'left'
-      
+
       // Card divider
       ctx.beginPath()
       ctx.strokeStyle = '#f0efef'
       ctx.moveTo(boxX + 16, boxY + 60)
       ctx.lineTo(boxX + boxW - 16, boxY + 60)
       ctx.stroke()
-      
+
       // Settled / Debt List
       ctx.font = '700 8px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#939495'
       ctx.fillText('MEMBER', boxX + 16, boxY + 78)
-      
+
       ctx.textAlign = 'right'
       ctx.font = '700 8px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#939495'
       ctx.fillText('DEBT AMOUNT', boxX + boxW - 16, boxY + 78)
-      
+
       ctx.font = '600 12px "Inter", "Segoe UI", sans-serif'
       if (listMembers.length === 0) {
         ctx.textAlign = 'left'
@@ -485,12 +485,12 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       } else {
         listMembers.forEach((m, idx) => {
           const rowY = boxY + 102 + (idx * 24)
-          
+
           // Draw member name
           ctx.textAlign = 'left'
           ctx.fillStyle = '#1b1c1c'
           ctx.fillText(m.user.username, boxX + 16, rowY)
-          
+
           // Draw debt amount
           ctx.textAlign = 'right'
           if (m.isSettled) {
@@ -684,15 +684,26 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
           </div>
         </div>
 
-        <footer className="lem-footer" style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+        <footer className="lem-footer" style={{ display: 'flex', gap: '12px', flexWrap: 'nowrap', width: '100%' }}>
           <button
             type="button"
             onClick={() => setShowDeleteConfirm(true)}
             className="lem-btn-cancel"
-            style={{ color: 'var(--color-error)', borderColor: 'rgba(220, 38, 38, 0.3)', marginRight: 'auto' }}
+            style={{
+              flex: '0 0 calc(20% - 8px)',
+              color: 'var(--color-error)',
+              borderColor: 'rgba(220, 38, 38, 0.3)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+              padding: '13px 4px',
+              overflow: 'hidden',
+              whiteSpace: 'nowrap'
+            }}
           >
-            <span className="material-symbols-outlined" style={{ fontSize: 16, verticalAlign: 'middle', marginRight: 4 }}>delete</span>
-            Delete
+            <span className="material-symbols-outlined" style={{ fontSize: 18 }}>delete</span>
+            <span className="hidden sm:inline">Delete</span>
           </button>
           <button
             type="button"
@@ -700,6 +711,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
             disabled={isGeneratingReceipt}
             className="lem-btn-save"
             style={{
+              flex: '0 0 calc(60% - 8px)',
               background: 'rgba(255, 95, 0, 0.08)',
               color: 'var(--color-primary)',
               border: '1px solid rgba(255, 95, 0, 0.2)',
@@ -707,7 +719,10 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '6px'
+              gap: '6px',
+              padding: '13px 8px',
+              overflow: 'hidden',
+              whiteSpace: 'nowrap'
             }}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 18 }}>receipt_long</span>
@@ -718,17 +733,21 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
             onClick={() => onEdit?.(bill)}
             className="lem-btn-save"
             style={{
+              flex: '0 0 calc(20% - 8px)',
               background: 'var(--color-surface-container-high)',
               color: 'var(--color-on-surface)',
               boxShadow: 'none',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '6px'
+              gap: '6px',
+              padding: '13px 4px',
+              overflow: 'hidden',
+              whiteSpace: 'nowrap'
             }}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 18 }}>edit</span>
-            Edit
+            <span className="hidden sm:inline">Edit</span>
           </button>
         </footer>
       </div>
