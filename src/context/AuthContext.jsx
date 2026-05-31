@@ -38,6 +38,8 @@ export function AuthProvider({ children }) {
   const checkUsername = useCallback(async (username) => {
     const { data, error } = await getUserByUsername(username)
     if (error || !data) return { exists: false }
+    // If the user exists but has no PIN, it's a dummy user (not an active loggable account yet)
+    if (!data.pin) return { exists: false }
     return { exists: true, userId: data.id }
   }, [])
 

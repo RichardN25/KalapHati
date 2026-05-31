@@ -89,10 +89,19 @@ export async function createUser({ username, pin }) {
   const users = read(KEYS.USERS)
   const normalized = username.toLowerCase().trim()
 
-  if (users.find((u) => u.username === normalized)) {
-    return { data: null, error: { message: 'Username already taken. Please choose another.' } }
+  const existingIndex = users.findIndex((u) => u.username === normalized)
+  if (existingIndex >= 0) {
+    const existingUser = users[existingIndex]
+    if (existingUser.pin) {
+      return { data: null, error: { message: 'Username already taken. Please choose another.' } }
+    }
+    
+    // Rename existing dummy account to free up the clean username for the new registration
+    users[existingIndex].username = `${normalized} (Guest)`
+    write(KEYS.USERS, users)
   }
 
+  // Create the brand-new real user
   const newUser = {
     id: uid('usr_'),
     username: normalized,
@@ -100,7 +109,9 @@ export async function createUser({ username, pin }) {
     created_at: now(),
   }
 
-  write(KEYS.USERS, [...users, newUser])
+  // Read latest users array again since we renamed in storage
+  const currentUsers = read(KEYS.USERS)
+  write(KEYS.USERS, [...currentUsers, newUser])
   return { data: newUser, error: null }
 }
 

@@ -77,14 +77,24 @@ export async function createUser({ username, pin }) {
   // Check if username already exists first
   const { data: existingUser } = await supabase
     .from('be_users')
-    .select('id')
+    .select('*')
     .eq('username', normalized)
     .maybeSingle()
 
   if (existingUser) {
-    return { data: null, error: { message: 'Username already taken. Please choose another.' } }
+    if (existingUser.pin) {
+      return { data: null, error: { message: 'Username already taken. Please choose another.' } }
+    }
+    
+    // Rename existing dummy account to free up the clean username for the new registration
+    const tempUsername = `${normalized} (Guest)`
+    await supabase
+      .from('be_users')
+      .update({ username: tempUsername })
+      .eq('id', existingUser.id)
   }
 
+  // Create a brand-new real account
   const newUser = {
     id: uid('usr_'),
     username: normalized,
