@@ -1005,12 +1005,14 @@ export default function GroupDetailPage() {
           </div>
 
           {!sortedBills || sortedBills.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '48px 24px', background: 'var(--color-surface-container-low)', borderTop: '1px solid var(--color-surface-container)' }}>
-              <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'var(--color-surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', color: 'var(--color-secondary)' }}>
-                <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>receipt_long</span>
+            <div className="db-empty-state" style={{ borderTop: '1px solid var(--color-surface-container)' }}>
+              <div className="db-empty-icon-wrap">
+                <span className="material-symbols-outlined db-empty-icon">receipt_long</span>
               </div>
-              <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-on-surface)', marginBottom: '8px' }}>No expenses yet</h3>
-              <p style={{ fontSize: '14px', color: 'var(--color-secondary)', margin: 0 }}>Log an expense to start splitting bills with the group.</p>
+              <h5 className="db-empty-heading">No expenses yet</h5>
+              <p className="db-empty-sub" style={{ marginBottom: 0 }}>
+                Log an expense to start splitting bills with the group.
+              </p>
             </div>
           ) : (
             <>
