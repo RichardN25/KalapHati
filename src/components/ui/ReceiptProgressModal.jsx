@@ -9,7 +9,15 @@ import { createPortal } from 'react-dom'
  * @param {number} progress - Percentage from 0 to 100
  * @param {string} statusText - Description of the current phase
  */
-export default function ReceiptProgressModal({ isOpen, progress, statusText }) {
+export default function ReceiptProgressModal({ 
+  isOpen, 
+  progress, 
+  statusText,
+  title = 'Generating Receipt',
+  successTitle = 'Receipt Ready!',
+  icon = 'receipt_long',
+  successIcon = 'check_circle'
+}) {
   const [shouldRender, setShouldRender] = useState(isOpen)
   const [isAnimatingOut, setIsAnimatingOut] = useState(false)
 
@@ -36,7 +44,7 @@ export default function ReceiptProgressModal({ isOpen, progress, statusText }) {
       className={`receipt-progress-overlay ${isAnimatingOut ? 'receipt-progress-overlay--closing' : ''}`} 
       role="dialog" 
       aria-modal="true" 
-      aria-label="Generating Receipt"
+      aria-label={title}
     >
       <div className="receipt-progress-backdrop" />
       
@@ -44,15 +52,15 @@ export default function ReceiptProgressModal({ isOpen, progress, statusText }) {
         {/* Animated icon container */}
         <div className={`receipt-progress-icon-wrapper ${!isSuccess ? 'receipt-progress-icon--spinning' : ''}`}>
           {isSuccess ? (
-            <span className="material-symbols-outlined receipt-progress-success-icon">check_circle</span>
+            <span className="material-symbols-outlined receipt-progress-success-icon">{successIcon}</span>
           ) : (
-            <span className="material-symbols-outlined receipt-progress-icon">receipt_long</span>
+            <span className="material-symbols-outlined receipt-progress-icon">{icon}</span>
           )}
         </div>
 
         {/* Title */}
         <h3 className="receipt-progress-title">
-          {isSuccess ? 'Receipt Ready!' : 'Generating Receipt'}
+          {isSuccess ? successTitle : title}
         </h3>
 
         {/* Current status phase */}
