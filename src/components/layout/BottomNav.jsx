@@ -8,9 +8,11 @@ const navItems = [
 
 export default function BottomNav() {
   const location = useLocation()
+  const isGroupDetail = !!location.pathname.match(/\/groups\/([^/]+)/)
+  const navClassName = isGroupDetail ? 'bottom-nav bottom-nav--full' : 'bottom-nav'
 
   return (
-    <nav className="bottom-nav" aria-label="Mobile navigation">
+    <nav className={navClassName} aria-label="Mobile navigation">
       <div className="bottom-nav__island">
         {navItems.map((item) => {
           const isActive = location.pathname.startsWith(item.path)

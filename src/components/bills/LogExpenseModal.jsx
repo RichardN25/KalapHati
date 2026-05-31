@@ -2,22 +2,93 @@ import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useBills } from '../../context/BillsContext'
+import { useGroups } from '../../context/GroupsContext'
+import { getGroupMembers } from '../../lib/supabase'
 import { getInitials } from '../../lib/constants'
 
 export default function LogExpenseModal({ isOpen, onClose, group, members, billToEdit }) {
   const { user } = useAuth()
-  const { addBill, updateBill } = useBills()
+  const { addBill, updateBill, fetchUserBills, fetchUserBalances } = useBills()
+  const { groups } = useGroups()
+
+  const [selectedGroupId, setSelectedGroupId] = useState('')
+  const [activeMembers, setActiveMembers] = useState([])
+  const [loadingMembers, setLoadingMembers] = useState(false)
 
   const [tab, setTab] = useState('equal') // 'equal' | 'custom'
   const [title, setTitle] = useState('New Expense')
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [payerId, setPayerId] = useState(user?.id || '')
 
-  const memberIds = useMemo(() => members?.map((m) => m.user_id) || [], [members])
+  const memberIds = useMemo(() => activeMembers?.map((m) => m.user_id) || [], [activeMembers])
+
+  // Handle group initialization and group change
+  useEffect(() => {
+    if (!isOpen) return
+
+    if (group && members) {
+      setSelectedGroupId(group.id)
+      setActiveMembers(members)
+      return
+    }
+
+    if (group) {
+      setSelectedGroupId(group.id)
+    } else {
+      // Default to "Group" placeholder value (empty string) for global creation
+      setSelectedGroupId('')
+      setActiveMembers([])
+    }
+  }, [isOpen, group, members])
+
+  // Fetch members when selectedGroupId changes
+  useEffect(() => {
+    if (!selectedGroupId || !isOpen) {
+      setActiveMembers([])
+      return
+    }
+
+    // If it's the prop group and we already have prop members, don't re-fetch
+    if (group && selectedGroupId === group.id && members) {
+      setActiveMembers(members)
+      return
+    }
+
+    let isMounted = true
+    async function fetchMembers() {
+      setLoadingMembers(true)
+      try {
+        const { data } = await getGroupMembers(selectedGroupId)
+        if (isMounted && data) {
+          setActiveMembers(data)
+        }
+      } catch (err) {
+        console.error('Failed to fetch members:', err)
+      } finally {
+        if (isMounted) setLoadingMembers(false)
+      }
+    }
+
+    fetchMembers()
+    return () => { isMounted = false }
+  }, [selectedGroupId, isOpen, group, members])
+
+  // Ensure payerId is always valid for the active group members
+  useEffect(() => {
+    if (memberIds.length > 0) {
+      if (!payerId || !memberIds.includes(payerId)) {
+        if (memberIds.includes(user?.id)) {
+          setPayerId(user.id)
+        } else {
+          setPayerId(memberIds[0])
+        }
+      }
+    }
+  }, [memberIds, payerId, user?.id])
 
   // Array of { id, name, price, assigned_to: [userIds] }
   const [items, setItems] = useState([
-    { id: Date.now().toString(), name: '', price: '', assigned_to: memberIds }
+    { id: Date.now().toString(), name: '', price: '', assigned_to: [] }
   ])
 
   const [loading, setLoading] = useState(false)
@@ -114,6 +185,11 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
     e?.preventDefault()
     setError('')
 
+    if (!selectedGroupId) {
+      setError('Please select a group first.')
+      return
+    }
+
     if (!title.trim()) {
       setError('Please provide a title for this expense.')
       return
@@ -140,7 +216,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
     setLoading(true)
     try {
       const billData = {
-        group_id: group.id,
+        group_id: selectedGroupId,
         title: title.trim(),
         paid_by: payerId,
         created_by: user.id,
@@ -155,6 +231,12 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
         await updateBill(billToEdit.id, billData)
       } else {
         await addBill(billData)
+      }
+      
+      // Also refresh user data if globally updated
+      if (user?.id) {
+        fetchUserBills(user.id).catch(() => {})
+        fetchUserBalances(user.id).catch(() => {})
       }
       
       resetAndClose()
@@ -207,9 +289,31 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
                   <span className="material-symbols-outlined lem-title-edit-icon">edit</span>
                 </button>
               )}
-              <p className="lem-header-sub">
-                {group?.name ?? 'Loading…'} · {members?.length ?? 0} members
-              </p>
+              
+              {groups && groups.length > 0 ? (
+                <div className="lem-group-select-container">
+                  <select
+                    value={selectedGroupId}
+                    onChange={(e) => setSelectedGroupId(e.target.value)}
+                    className="lem-group-dropdown"
+                    required
+                  >
+                    <option value="" disabled>Group</option>
+                    {groups.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="lem-group-members-count">
+                    · {loadingMembers ? 'Loading…' : `${activeMembers?.length ?? 0} members`}
+                  </span>
+                </div>
+              ) : (
+                <p className="lem-header-sub">
+                  {group?.name ?? 'Loading…'} · {activeMembers?.length ?? 0} members
+                </p>
+              )}
             </div>
           </div>
           <button
@@ -323,7 +427,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
                   {/* Custom split: member chips row */}
                   {tab === 'custom' && (
                     <div className="lem-member-chips">
-                      {members?.map((m) => {
+                      {activeMembers?.map((m) => {
                         const isSelected = item.assigned_to.includes(m.user_id)
                         return (
                           <button
@@ -380,7 +484,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
                   onChange={(e) => setPayerId(e.target.value)}
                   className="lem-select"
                 >
-                  {members?.map(m => (
+                  {activeMembers?.map(m => (
                     <option key={m.user_id} value={m.user_id}>
                       {m.user_id === user?.id ? `Me (${m.username})` : m.username}
                     </option>
