@@ -9,7 +9,9 @@ import { useBills } from '../../context/BillsContext'
 import LogExpenseModal from '../../components/bills/LogExpenseModal'
 import TransactionDetailModal from '../../components/bills/TransactionDetailModal'
 import Modal from '../../components/ui/Modal'
+import ReceiptProgressModal from '../../components/ui/ReceiptProgressModal'
 import QRCode from 'qrcode'
+
 
 /**
  * GroupDetailPage — matches Stitch "group_details_full_width_activity_extended_nav" screen.
@@ -83,10 +85,15 @@ export default function GroupDetailPage() {
   const [showPin, setShowPin] = useState(false)
   const [showRemovedModal, setShowRemovedModal] = useState(false)
 
-  // Edit group form states
   const [editForm, setEditForm] = useState({ name: '', pin: '', icon: '', iconColor: '' })
   const [savingEdit, setSavingEdit] = useState(false)
   const [heartAnimating, setHeartAnimating] = useState(false)
+
+  // Receipt generation states
+  const [isGeneratingReceipt, setIsGeneratingReceipt] = useState(false)
+  const [receiptProgress, setReceiptProgress] = useState(0)
+  const [receiptProgressText, setReceiptProgressText] = useState('')
+
 
   const isOwner = group?.owner_id === user?.id
 
@@ -217,9 +224,19 @@ export default function GroupDetailPage() {
   }
 
   async function handleDownloadBalancesReceipt() {
+    setIsGeneratingReceipt(true)
+    setReceiptProgress(10)
+    setReceiptProgressText('Initializing balances receipt...')
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
     try {
+      await sleep(250)
       const activeDebts = groupBalances.filter(b => b.amount > 0)
       const inviteUrl = getInviteUrl(group.code)
+
+      setReceiptProgress(30)
+      setReceiptProgressText('Loading group brand assets...')
+      await sleep(250)
 
       // Load groups.svg icon
       const iconImg = new Image()
@@ -231,6 +248,10 @@ export default function GroupDetailPage() {
           resolve()
         }
       })
+
+      setReceiptProgress(55)
+      setReceiptProgressText('Formatting active member ledger balances...')
+      await sleep(250)
 
       // Calculate ticket sizes dynamically
       const rowHeight = 32
@@ -403,7 +424,7 @@ export default function GroupDetailPage() {
       ctx.fillText('TOTAL PENDING SETTLEMENTS', x + w - 36, currentY)
       
       ctx.font = '700 16px "Inter", "Segoe UI", sans-serif'
-      ctx.fillStyle = '#1b1c1c'
+      ctx.fillStyle = '#ff5f00'
       ctx.fillText(formatPHP(totalOwed), x + w - 36, currentY + 20)
 
       currentY += 45
@@ -432,7 +453,9 @@ export default function GroupDetailPage() {
       
       ctx.strokeStyle = '#eae6e5'
       ctx.lineWidth = 1
-      ctx.stroke()      // Header labels inside box
+      ctx.stroke()
+
+      // Header labels inside box
       ctx.font = '700 8px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#939495'
       
@@ -493,6 +516,10 @@ export default function GroupDetailPage() {
       ctx.stroke()
       ctx.setLineDash([])
 
+      setReceiptProgress(80)
+      setReceiptProgressText('Generating secure join QR code...')
+      await sleep(250)
+
       // 8. Generate and Draw QR Code
       currentY += 24
       const qrDataUrl = await QRCode.toDataURL(inviteUrl, {
@@ -530,15 +557,24 @@ export default function GroupDetailPage() {
         ctx.fill()
       }
 
+      setReceiptProgress(95)
+      setReceiptProgressText('Assembling high-res render canvas...')
+      await sleep(200)
+
       // Download trigger
       const imgUrl = canvas.toDataURL('image/png')
       const link = document.createElement('a')
       link.download = `${group.name.replace(/\s+/g, '_')}_Balances.png`
       link.href = imgUrl
       link.click()
+
+      setReceiptProgress(100)
+      setReceiptProgressText('Balances receipt downloaded successfully!')
+      await sleep(1000)
     } catch (err) {
       console.error('Failed to generate balances receipt:', err)
-      alert('Could not generate receipt image.')
+    } finally {
+      setIsGeneratingReceipt(false)
     }
   }
 
@@ -1288,6 +1324,13 @@ export default function GroupDetailPage() {
           </div>
         </div>
       </Modal>
+
+      {/* Receipt Generation Progress HUD */}
+      <ReceiptProgressModal
+        isOpen={isGeneratingReceipt}
+        progress={receiptProgress}
+        statusText={receiptProgressText}
+      />
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { GroupsProvider } from './context/GroupsContext'
 import { BillsProvider } from './context/BillsContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import AppLayout from './components/layout/AppLayout'
+import ScrollToTop from './components/layout/ScrollToTop'
 import LoginPage from './pages/auth/LoginPage'
 import DashboardPage from './pages/dashboard/DashboardPage'
 import GroupsPage from './pages/groups/GroupsPage'
@@ -24,6 +25,7 @@ import JoinPage from './pages/groups/JoinPage'
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AuthProvider>
         <GroupsProvider>
           <BillsProvider>

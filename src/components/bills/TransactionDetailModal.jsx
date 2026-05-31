@@ -4,7 +4,9 @@ import { useAuth } from '../../context/AuthContext'
 import { useBills } from '../../context/BillsContext'
 import { getInitials, formatPHP, getInviteUrl } from '../../lib/constants'
 import Modal from '../ui/Modal'
+import ReceiptProgressModal from '../ui/ReceiptProgressModal'
 import QRCode from 'qrcode'
+
 
 export default function TransactionDetailModal({ isOpen, onClose, bill, members, onEdit, group }) {
   const { user } = useAuth()
@@ -17,6 +19,9 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [isGeneratingReceipt, setIsGeneratingReceipt] = useState(false)
+  const [receiptProgress, setReceiptProgress] = useState(0)
+  const [receiptProgressText, setReceiptProgressText] = useState('')
+
 
   // Re-sync local state whenever the bill prop changes
   useEffect(() => {
@@ -113,8 +118,17 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
 
   async function handleDownloadReceipt() {
     setIsGeneratingReceipt(true)
+    setReceiptProgress(10)
+    setReceiptProgressText('Initializing transaction receipt...')
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
     try {
+      await sleep(250)
       const inviteUrl = group ? getInviteUrl(group.code) : window.location.origin
+
+      setReceiptProgress(30)
+      setReceiptProgressText('Generating secure join QR code...')
+      await sleep(250)
 
       // Generate QR code
       const qrDataUrl = await QRCode.toDataURL(inviteUrl, {
@@ -125,6 +139,10 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
           light: '#ffffff',
         },
       })
+
+      setReceiptProgress(60)
+      setReceiptProgressText('Formatting bill items & split ledger...')
+      await sleep(250)
 
       // Group settlements
       const listMembers = involvedMembers.filter(b => !b.isPayer)
@@ -140,7 +158,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       const settlementBoxHeight = 100 + (Math.max(listMembers.length, 1) * 24)
 
       let calcY = yNotch + 40
-      calcY += 50 + 50 // Meta details (ID, Date)
+      calcY += 50 // Meta details (Amount, Group)
       calcY += (itemRowsCount * 46) + 12 // Items list
       calcY += settlementBoxHeight + 16 // Settlement box
       calcY += 24 + 145 + 20 + 55 // QR Section (made bottom part longer)
@@ -279,16 +297,25 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       ctx.lineTo(308, 88)
       ctx.stroke()
 
-      // "Utang" bold title
-      ctx.font = '700 25px "Manrope", "Inter", "Segoe UI", sans-serif'
+      // Transaction Name bold title on top
+      const titleText = bill.title || 'Unnamed Expense'
+      const truncatedTitle = titleText.length > 25 ? titleText.slice(0, 23) + '...' : titleText
+      ctx.font = '700 24px "Manrope", "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#1b1c1c'
       ctx.textAlign = 'center'
-      ctx.fillText('Utang', 300, y + 115)
+      ctx.fillText(truncatedTitle, 300, y + 115)
 
-      // Subtitle
+      // Date and Time (placed beautifully below transaction title with no labels)
+      const dateObj = new Date(bill.created_at)
+      const dateOptions = { day: '2-digit', month: 'short', year: 'numeric' }
+      const formattedDate = dateObj.toLocaleDateString('en-US', dateOptions)
+      const formattedTime = dateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
+      const dateTimeText = `${formattedDate} • ${formattedTime}`
+
       ctx.font = '500 13px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#5f5e5f'
-      ctx.fillText('Your bill has been split successfully', 300, y + 138)
+      ctx.textAlign = 'center'
+      ctx.fillText(dateTimeText, 300, y + 138)
 
       // 4. Perforated line at notches
       ctx.beginPath()
@@ -303,52 +330,29 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       // 5. Transaction details (Meta Section)
       let currentY = yNotch + 36
 
-      // Transaction Name
+      // Group Name (Aligned to Left)
       ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#939495'
       ctx.textAlign = 'left'
-      ctx.fillText('TRANSACTION NAME', x + 36, currentY)
+      ctx.fillText('GROUP', x + 36, currentY)
 
       ctx.font = '700 14px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#1b1c1c'
-      const titleText = bill.title || 'Unnamed Expense'
-      const truncatedTitle = titleText.length > 25 ? titleText.slice(0, 23) + '...' : titleText
-      ctx.fillText(truncatedTitle, x + 36, currentY + 20)
+      const groupNameText = group?.name || 'Unknown Group'
+      const truncatedGroupName = groupNameText.length > 20 ? groupNameText.slice(0, 18) + '...' : groupNameText
+      ctx.fillText(truncatedGroupName, x + 36, currentY + 20)
 
-      // Total Amount
+      // Group Code (Aligned to Right, replacing Total Amount)
       ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#939495'
       ctx.textAlign = 'right'
-      ctx.fillText('TOTAL AMOUNT', x + w - 36, currentY)
+      ctx.fillText('GROUP CODE', x + w - 36, currentY)
 
       ctx.font = '700 16px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#ff5f00'
-      ctx.fillText(formatPHP(bill.total_amount), x + w - 36, currentY + 20)
+      ctx.fillText(group?.code || '000000', x + w - 36, currentY + 20)
 
-      // Date & Time (Left) & Group Name (Right)
-      currentY += 50
-      ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
-      ctx.fillStyle = '#939495'
-      ctx.textAlign = 'left'
-      ctx.fillText('DATE & TIME', x + 36, currentY)
 
-      ctx.textAlign = 'right'
-      ctx.fillText('GROUP', x + w - 36, currentY)
-
-      const dateObj = new Date(bill.created_at)
-      const dateOptions = { day: '2-digit', month: 'short', year: 'numeric' }
-      const formattedDate = dateObj.toLocaleDateString('en-US', dateOptions)
-      const formattedTime = dateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
-
-      ctx.font = '700 13px "Inter", "Segoe UI", sans-serif'
-      ctx.fillStyle = '#1b1c1c'
-      ctx.textAlign = 'left'
-      ctx.fillText(`${formattedDate} • ${formattedTime}`, x + 36, currentY + 20)
-
-      ctx.textAlign = 'right'
-      const groupNameText = group?.name || 'Unknown Group'
-      const truncatedGroupName = groupNameText.length > 20 ? groupNameText.slice(0, 18) + '...' : groupNameText
-      ctx.fillText(truncatedGroupName, x + w - 36, currentY + 20)
 
       // 6. Items list Section
       currentY += 50
@@ -456,7 +460,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
 
       ctx.textAlign = 'right'
       ctx.font = '700 14px "Inter", "Segoe UI", sans-serif'
-      ctx.fillStyle = '#1b1c1c'
+      ctx.fillStyle = '#ff5f00'
       ctx.fillText(formatPHP(bill.total_amount), boxX + boxW - 16, boxY + 35)
       ctx.textAlign = 'left'
 
@@ -515,6 +519,10 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       ctx.stroke()
       ctx.setLineDash([])
 
+      setReceiptProgress(85)
+      setReceiptProgressText('Rendering high-res ticket canvas...')
+      await sleep(250)
+
       // 9. Centered QR Code
       currentY += 24
       const qrImg = new Image()
@@ -548,6 +556,10 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
         ctx.fill()
       }
 
+      setReceiptProgress(95)
+      setReceiptProgressText('Assembling high-res render canvas...')
+      await sleep(200)
+
       // Trigger download
       const dataURL = canvas.toDataURL('image/png')
       const link = document.createElement('a')
@@ -557,6 +569,10 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
+
+      setReceiptProgress(100)
+      setReceiptProgressText('Transaction receipt downloaded successfully!')
+      await sleep(1000)
     } catch (error) {
       console.error('Error generating receipt:', error)
       alert('Could not generate receipt image.')
@@ -771,6 +787,13 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
           </div>
         </div>
       </Modal>
+
+      {/* Receipt Generation Progress HUD */}
+      <ReceiptProgressModal
+        isOpen={isGeneratingReceipt}
+        progress={receiptProgress}
+        statusText={receiptProgressText}
+      />
     </div>
   )
 
