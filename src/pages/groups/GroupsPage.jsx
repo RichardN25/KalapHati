@@ -4,6 +4,7 @@ import { useGroups } from '../../context/GroupsContext'
 import { useAuth } from '../../context/AuthContext'
 import { useBills } from '../../context/BillsContext'
 import { formatPHP, truncate } from '../../lib/constants'
+import { supabase } from '../../lib/supabase'
 import CreateGroupModal from '../../components/groups/CreateGroupModal'
 import JoinGroupModal from '../../components/groups/JoinGroupModal'
 
@@ -21,6 +22,28 @@ export default function GroupsPage() {
     if (user?.id) {
       fetchUserBills(user.id)
       fetchUserBalances(user.id)
+    }
+  }, [fetchGroups, fetchUserBills, fetchUserBalances, user])
+
+  // Listen to Supabase Realtime events to sync database in real-time
+  useEffect(() => {
+    if (!user?.id) return
+
+    const channel = supabase
+      .channel(`groups-realtime-${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public' },
+        () => {
+          fetchGroups()
+          fetchUserBills(user.id)
+          fetchUserBalances(user.id)
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
     }
   }, [fetchGroups, fetchUserBills, fetchUserBalances, user])
 
@@ -167,9 +190,63 @@ export default function GroupsPage() {
   )
 }
 
+function getGroupUserBalance(groupId, bills, currentUserId) {
+  if (!currentUserId) return 0
+  const groupBills = bills.filter(b => b.group_id === groupId)
+  let netBalance = 0
+  
+  groupBills.forEach((bill) => {
+    const payer = bill.paid_by
+    const billItems = bill.items || []
+    const settlements = bill.settlements || []
+    
+    const shares = {}
+    billItems.forEach((item) => {
+      const splitCount = item.assigned_to?.length || 0
+      if (splitCount > 0) {
+        const splitAmount = item.price / splitCount
+        item.assigned_to.forEach((uid) => {
+          shares[uid] = (shares[uid] || 0) + splitAmount
+        })
+      }
+    })
+    
+    Object.entries(shares).forEach(([debtor, amount]) => {
+      if (debtor === payer) return
+      
+      const isSettled = settlements.some(
+        (s) => s.user_id === debtor && s.is_settled
+      )
+      
+      if (!isSettled) {
+        if (debtor === currentUserId) {
+          netBalance -= amount
+        }
+        if (payer === currentUserId) {
+          netBalance += amount
+        }
+      }
+    })
+  })
+  
+  return netBalance
+}
+
 function GroupRow({ group, bills, currentUserId, index, onClick, isFav }) {
   const isOwner = group.owner_id === currentUserId
   const billCount = bills.filter((b) => b.group_id === group.id).length
+  const netBalance = getGroupUserBalance(group.id, bills, currentUserId)
+
+  let balanceText = formatPHP(0)
+  let balanceColor = 'var(--color-secondary)'
+
+  if (netBalance > 0) {
+    balanceText = `+${formatPHP(netBalance)}`
+    balanceColor = 'var(--color-success)'
+  } else if (netBalance < 0) {
+    balanceText = `-${formatPHP(Math.abs(netBalance))}`
+    balanceColor = 'var(--color-error)'
+  }
 
   return (
     <button
@@ -225,7 +302,9 @@ function GroupRow({ group, bills, currentUserId, index, onClick, isFav }) {
         </div>
         <div className="grp-row-meta-item">
           <span className="grp-row-meta-label">Balance</span>
-          <span className="grp-row-meta-val">{formatPHP(0)}</span>
+          <span className="grp-row-meta-val" style={{ color: balanceColor, fontWeight: netBalance !== 0 ? 600 : 'normal' }}>
+            {balanceText}
+          </span>
         </div>
       </div>
 
