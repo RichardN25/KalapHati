@@ -999,7 +999,7 @@ export default function GroupDetailPage() {
               className="db-btn-primary flex items-center justify-center p-2 sm:px-4 gap-2"
               title="Log Expense"
             >
-              <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>receipt_long</span>
+              <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>add</span>
               <span className="hidden sm:inline">Log Expense</span>
             </button>
           </div>
