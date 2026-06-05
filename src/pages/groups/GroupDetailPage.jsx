@@ -321,7 +321,7 @@ export default function GroupDetailPage() {
       ctx.shadowColor = 'rgba(166, 59, 0, 0.08)'
       ctx.shadowBlur = 28
       ctx.shadowOffsetY = 12
-      
+
       ctx.beginPath()
       ctx.moveTo(x + r, y)
       ctx.lineTo(x + w - r, y)
@@ -360,7 +360,7 @@ export default function GroupDetailPage() {
         ctx.lineWidth = 3
         ctx.lineCap = 'round'
         ctx.lineJoin = 'round'
-        
+
         // Draw 3 people silhouette:
         // Left person
         ctx.beginPath()
@@ -384,7 +384,7 @@ export default function GroupDetailPage() {
         ctx.arc(300, 43 + 24, 6, 0, Math.PI * 2)
         ctx.fill()
         ctx.stroke()
-        
+
         ctx.beginPath()
         ctx.arc(300, 58 + 24, 11, Math.PI, 0)
         ctx.fill()
@@ -414,13 +414,13 @@ export default function GroupDetailPage() {
 
       // 5. Meta section
       let currentY = yNotch + 36
-      
+
       // Group Code
       ctx.font = '700 10px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#939495'
       ctx.textAlign = 'left'
       ctx.fillText('GROUP CODE', x + 36, currentY)
-      
+
       ctx.font = '700 14px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#ff5f00'
       ctx.fillText(group.code || '000000', x + 36, currentY + 20)
@@ -431,7 +431,7 @@ export default function GroupDetailPage() {
       ctx.fillStyle = '#939495'
       ctx.textAlign = 'right'
       ctx.fillText('TOTAL PENDING SETTLEMENTS', x + w - 36, currentY)
-      
+
       ctx.font = '700 16px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#ff5f00'
       ctx.fillText(formatPHP(totalOwed), x + w - 36, currentY + 20)
@@ -459,7 +459,7 @@ export default function GroupDetailPage() {
       ctx.fillStyle = '#faf8f7'
       drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 16)
       ctx.fill()
-      
+
       ctx.strokeStyle = '#eae6e5'
       ctx.lineWidth = 1
       ctx.stroke()
@@ -467,7 +467,7 @@ export default function GroupDetailPage() {
       // Header labels inside box
       ctx.font = '700 8px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#939495'
-      
+
       // Column 1
       ctx.textAlign = 'left'
       ctx.fillText('WHO OWES', boxX + 16, boxY + 30)
@@ -496,16 +496,16 @@ export default function GroupDetailPage() {
           const rowY = boxY + 68 + (idx * rowHeight)
           const debtor = members.find(m => m.user_id === debt.from)?.username || 'Unknown'
           const creditor = members.find(m => m.user_id === debt.to)?.username || 'Unknown'
-          
+
           // Column 1: Who owes
           ctx.textAlign = 'left'
           ctx.fillStyle = '#1b1c1c'
           ctx.fillText(debtor, boxX + 16, rowY)
-          
+
           // Column 2: Who is owed
           ctx.fillStyle = '#5f5e5f'
           ctx.fillText(creditor, boxX + 190, rowY)
-          
+
           // Column 3: Amount
           ctx.textAlign = 'right'
           ctx.fillStyle = '#ba1a1a'
@@ -1016,7 +1016,7 @@ export default function GroupDetailPage() {
       <div>
         <div className="db-card bll-list-card" style={{ padding: 0, overflow: 'hidden' }}>
           <div className="bll-list-header">
-            <h3 className="db-section-title" style={{ margin: 0 }}>Recent Activity</h3>
+            <h3 className="db-section-title" style={{ margin: 0 }}>Recent Expenses</h3>
             <button
               onClick={() => {
                 setBillToEdit(null)
