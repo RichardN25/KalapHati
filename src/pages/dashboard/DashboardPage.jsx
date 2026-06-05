@@ -8,6 +8,7 @@ import { supabase } from '../../lib/supabase'
 import CreateGroupModal from '../../components/groups/CreateGroupModal'
 import JoinGroupModal from '../../components/groups/JoinGroupModal'
 
+
 export default function DashboardPage() {
   const { user } = useAuth()
   const { groups, loading: groupsLoading, fetchGroups, joinGroup, favorites } = useGroups()
@@ -16,6 +17,7 @@ export default function DashboardPage() {
 
   const [showCreate, setShowCreate] = useState(false)
   const [showJoin, setShowJoin] = useState(false)
+
 
   // Handle auto-joining group if there's a pending invite code in sessionStorage
   useEffect(() => {

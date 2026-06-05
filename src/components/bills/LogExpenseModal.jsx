@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useBills } from '../../context/BillsContext'
 import { getInitials } from '../../lib/constants'
+import OnboardingTour from '../ui/OnboardingTour'
+
 
 export default function LogExpenseModal({ isOpen, onClose, group, members, billToEdit }) {
   const { user } = useAuth()
@@ -12,6 +14,71 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
   const [title, setTitle] = useState('New Expense')
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [payerId, setPayerId] = useState(user?.id || '')
+  const [showTour, setShowTour] = useState(false)
+  const [showCustomTour, setShowCustomTour] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen || !user?.id) {
+      setShowTour(false)
+      return
+    }
+
+    const tourCompleted = localStorage.getItem(`kh_lem_tour_completed_${user.id}`)
+    if (!tourCompleted) {
+      const timer = setTimeout(() => {
+        setShowTour(true)
+      }, 800)
+      return () => clearTimeout(timer)
+    }
+  }, [isOpen, user])
+
+  useEffect(() => {
+    if (!isOpen || !user?.id || tab !== 'custom' || showTour) {
+      setShowCustomTour(false)
+      return
+    }
+
+    const customTourCompleted = localStorage.getItem(`kh_lem_custom_tour_completed_${user.id}`)
+    if (!customTourCompleted) {
+      const timer = setTimeout(() => {
+        setShowCustomTour(true)
+      }, 500)
+      return () => clearTimeout(timer)
+    }
+  }, [isOpen, user, tab, showTour])
+
+  const customTourSteps = [
+    {
+      targetSelector: '#tour-lem-custom-members',
+      title: 'Assign Item Splitting 👥',
+      content: 'In Custom Split mode, you can tap on each person\'s name chip to toggle whether they are included in sharing this specific item\'s cost!'
+    }
+  ]
+
+
+  const tourSteps = [
+    {
+      targetSelector: '#tour-lem-title',
+      title: 'Expense Title 📝',
+      content: 'Click the title to rename it. Give your transaction a clear, descriptive name (e.g. Lunch split).'
+    },
+    {
+      targetSelector: '#tour-lem-split-type',
+      title: 'Choose Split Method ⚖️',
+      content: 'Choose "Split Equally" to share the total cost evenly, or "Custom Split" to select exactly who owes for which item.'
+    },
+    {
+      targetSelector: '#tour-lem-items',
+      title: 'Add Items & Prices 🏷️',
+      content: 'Add your individual item details and costs. Tap "Add Item" to add more items.'
+    },
+    {
+      targetSelector: '#tour-lem-payer',
+      title: 'Select Payer 💳',
+      content: 'Choose who paid for the expense. This person will be credited, and others will owe them their respective share.'
+    }
+  ]
+
 
   const memberIds = useMemo(() => members?.map((m) => m.user_id) || [], [members])
 
@@ -181,7 +248,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
 
         {/* ── Header ── */}
         <header className="lem-header">
-          <div className="lem-header-left">
+          <div className="lem-header-left" id="tour-lem-title">
             <div className="lem-header-icon">
               <span className="material-symbols-outlined">receipt_long</span>
             </div>
@@ -234,7 +301,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
           )}
 
           {/* Split toggle */}
-          <div className="lem-section">
+          <div className="lem-section" id="tour-lem-split-type">
             <div className="lem-toggle lem-toggle--full">
               <button
                 type="button"
@@ -261,7 +328,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
           </div>
 
           {/* Items section */}
-          <div className="lem-section">
+          <div className="lem-section" id="tour-lem-items">
             <div className="lem-section-header">
               <h2 className="lem-section-title">Itemized Details</h2>
               <button
@@ -282,7 +349,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
             </div>
 
             <div className="lem-items-list">
-              {items.map((item) => (
+              {items.map((item, index) => (
                 <div key={item.id} className="lem-item-card">
                   {/* Main row: name | price | delete */}
                   <div className="lem-item-row">
@@ -322,7 +389,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
 
                   {/* Custom split: member chips row */}
                   {tab === 'custom' && (
-                    <div className="lem-member-chips">
+                    <div className="lem-member-chips" id={index === 0 ? "tour-lem-custom-members" : undefined}>
                       {members?.map((m) => {
                         const isSelected = item.assigned_to.includes(m.user_id)
                         return (
@@ -371,7 +438,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
           </div>
 
           {/* Selectors */}
-          <div className="lem-section">
+          <div className="lem-section" id="tour-lem-payer">
             <div className="lem-field">
               <label className="lem-label">Who paid?</label>
               <div className="lem-select-wrap">
@@ -421,6 +488,42 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
           </button>
         </footer>
       </div>
+
+      {showTour && (
+        <OnboardingTour
+          steps={tourSteps}
+          onComplete={() => {
+            if (user?.id) {
+              localStorage.setItem(`kh_lem_tour_completed_${user.id}`, 'true')
+            }
+            setShowTour(false)
+          }}
+          onSkip={() => {
+            if (user?.id) {
+              localStorage.setItem(`kh_lem_tour_completed_${user.id}`, 'true')
+            }
+            setShowTour(false)
+          }}
+        />
+      )}
+
+      {showCustomTour && (
+        <OnboardingTour
+          steps={customTourSteps}
+          onComplete={() => {
+            if (user?.id) {
+              localStorage.setItem(`kh_lem_custom_tour_completed_${user.id}`, 'true')
+            }
+            setShowCustomTour(false)
+          }}
+          onSkip={() => {
+            if (user?.id) {
+              localStorage.setItem(`kh_lem_custom_tour_completed_${user.id}`, 'true')
+            }
+            setShowCustomTour(false)
+          }}
+        />
+      )}
     </div>
   )
 

@@ -6,6 +6,8 @@ import { getInitials, formatPHP, getInviteUrl } from '../../lib/constants'
 import Modal from '../ui/Modal'
 import ReceiptProgressModal from '../ui/ReceiptProgressModal'
 import QRCode from 'qrcode'
+import OnboardingTour from '../ui/OnboardingTour'
+
 
 
 export default function TransactionDetailModal({ isOpen, onClose, bill, members, onEdit, group }) {
@@ -21,6 +23,36 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
   const [isGeneratingReceipt, setIsGeneratingReceipt] = useState(false)
   const [receiptProgress, setReceiptProgress] = useState(0)
   const [receiptProgressText, setReceiptProgressText] = useState('')
+  const [showTour, setShowTour] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen) {
+      setShowTour(false)
+      return
+    }
+
+    const tourCompleted = localStorage.getItem(`kh_tdm_tour_completed_${user.id}`)
+    if (!tourCompleted) {
+      const timer = setTimeout(() => {
+        setShowTour(true)
+      }, 800)
+      return () => clearTimeout(timer)
+    }
+  }, [isOpen, user])
+
+  const tourSteps = [
+    {
+      targetSelector: '#tour-tdm-settlements',
+      title: 'Settlements Breakdown 🤝',
+      content: 'Here you can see who owes what. Non-payers can click their status chip to toggle it between "Settle" and "Settled" once they have paid back the payer.'
+    },
+    {
+      targetSelector: '#tour-tdm-receipt-btn',
+      title: 'Transaction Receipt 🧾',
+      content: 'Click here to generate a premium digital receipt image containing a breakdown, settlement summary, and a QR code invite link to share with your friends!'
+    }
+  ]
+
 
 
   // Re-sync local state whenever the bill prop changes
@@ -654,7 +686,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
               Split Breakdown
             </p>
 
-            <div className="tdm-member-list">
+            <div className="tdm-member-list" id="tour-tdm-settlements">
               {involvedMembers.map((b) => {
                 const isSelf = b.user.user_id === user?.id
                 return (
@@ -726,6 +758,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
             onClick={handleDownloadReceipt}
             disabled={isGeneratingReceipt}
             className="lem-btn-save"
+            id="tour-tdm-receipt-btn"
             style={{
               flex: '0 0 calc(60% - 8px)',
               background: 'rgba(255, 95, 0, 0.08)',
@@ -794,6 +827,23 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
         progress={receiptProgress}
         statusText={receiptProgressText}
       />
+      {showTour && (
+        <OnboardingTour
+          steps={tourSteps}
+          onComplete={() => {
+            if (user?.id) {
+              localStorage.setItem(`kh_tdm_tour_completed_${user.id}`, 'true')
+            }
+            setShowTour(false)
+          }}
+          onSkip={() => {
+            if (user?.id) {
+              localStorage.setItem(`kh_tdm_tour_completed_${user.id}`, 'true')
+            }
+            setShowTour(false)
+          }}
+        />
+      )}
     </div>
   )
 

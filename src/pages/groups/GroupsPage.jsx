@@ -7,6 +7,8 @@ import { formatPHP, truncate } from '../../lib/constants'
 import { supabase } from '../../lib/supabase'
 import CreateGroupModal from '../../components/groups/CreateGroupModal'
 import JoinGroupModal from '../../components/groups/JoinGroupModal'
+import OnboardingTour from '../../components/ui/OnboardingTour'
+
 
 export default function GroupsPage() {
   const { user } = useAuth()
@@ -16,6 +18,28 @@ export default function GroupsPage() {
 
   const [showCreate, setShowCreate] = useState(false)
   const [showJoin, setShowJoin] = useState(false)
+  const [showTour, setShowTour] = useState(false)
+
+  useEffect(() => {
+    if (!user?.id) return
+
+    const tourCompleted = localStorage.getItem(`kh_groups_tour_completed_${user.id}`)
+    if (!tourCompleted) {
+      const timer = setTimeout(() => {
+        setShowTour(true)
+      }, 1000)
+      return () => clearTimeout(timer)
+    }
+  }, [user])
+
+  const tourSteps = [
+    {
+      targetSelector: '#tour-group-actions',
+      title: 'Create or Join a Group 👥',
+      content: 'To start splitting bills or logging transactions, you first need to create a group or join one with an invite code!'
+    }
+  ]
+
 
   useEffect(() => {
     fetchGroups()
@@ -133,7 +157,7 @@ export default function GroupsPage() {
                 : `${groups.length} group${groups.length > 1 ? 's' : ''} linked to @${user?.username || 'you'}`}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3" id="tour-group-actions">
             <button onClick={() => setShowJoin(true)} className="db-btn-outline grp-new-btn flex items-center gap-1.5" style={{ background: '#fff' }}>
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>link</span>
               <span className="hidden sm:inline">Join via Code</span>
@@ -186,6 +210,24 @@ export default function GroupsPage() {
         onClose={() => setShowJoin(false)}
         onSuccess={handleGroupJoined}
       />
+
+      {showTour && (
+        <OnboardingTour
+          steps={tourSteps}
+          onComplete={() => {
+            if (user?.id) {
+              localStorage.setItem(`kh_groups_tour_completed_${user.id}`, 'true')
+            }
+            setShowTour(false)
+          }}
+          onSkip={() => {
+            if (user?.id) {
+              localStorage.setItem(`kh_groups_tour_completed_${user.id}`, 'true')
+            }
+            setShowTour(false)
+          }}
+        />
+      )}
     </div>
   )
 }

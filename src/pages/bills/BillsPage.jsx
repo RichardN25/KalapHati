@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase'
 import ReceiptProgressModal from '../../components/ui/ReceiptProgressModal'
 import Modal from '../../components/ui/Modal'
 
+
 function getPaginationRange(currentPage, totalPages) {
   const current = currentPage
   const last = totalPages
@@ -46,6 +47,8 @@ export default function BillsPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 10
   const totalPages = Math.max(1, Math.ceil(bills.length / itemsPerPage))
+
+
   const safeCurrentPage = Math.min(currentPage, totalPages)
 
   const indexOfLastItem = safeCurrentPage * itemsPerPage

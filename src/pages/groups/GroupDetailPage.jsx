@@ -13,6 +13,8 @@ import TransactionDetailModal from '../../components/bills/TransactionDetailModa
 import Modal from '../../components/ui/Modal'
 import ReceiptProgressModal from '../../components/ui/ReceiptProgressModal'
 import QRCode from 'qrcode'
+import OnboardingTour from '../../components/ui/OnboardingTour'
+
 
 
 /**
@@ -88,6 +90,30 @@ export default function GroupDetailPage() {
   const [showRemovedModal, setShowRemovedModal] = useState(false)
 
   const [editForm, setEditForm] = useState({ name: '', pin: '', icon: '', iconColor: '' })
+  const [showTour, setShowTour] = useState(false)
+
+  useEffect(() => {
+    if (loading || !group || !user?.id) return
+
+    if (bills && bills.length > 0) {
+      const tourCompleted = localStorage.getItem(`kh_gdp_receipt_tour_completed_${user.id}`)
+      if (!tourCompleted) {
+        const timer = setTimeout(() => {
+          setShowTour(true)
+        }, 1000)
+        return () => clearTimeout(timer)
+      }
+    }
+  }, [loading, group, user, bills])
+
+  const tourSteps = [
+    {
+      targetSelector: '#tour-gdp-receipt-btn',
+      title: 'Generate Group Receipt 🧾',
+      content: 'Now that you have logged expenses, you can generate and download a master balance receipt showing all group debt breakdowns and settlement summaries!'
+    }
+  ]
+
   const [savingEdit, setSavingEdit] = useState(false)
   const [heartAnimating, setHeartAnimating] = useState(false)
   const [showLogs, setShowLogs] = useState(false)
@@ -925,6 +951,7 @@ export default function GroupDetailPage() {
               onClick={handleDownloadBalancesReceipt}
               className="db-btn-outline flex items-center justify-center p-2 sm:px-4 gap-2"
               title="Receipt"
+              id="tour-gdp-receipt-btn"
               style={{
                 background: 'rgba(255, 95, 0, 0.08)',
                 color: 'var(--color-primary)',
@@ -1398,6 +1425,24 @@ export default function GroupDetailPage() {
           <span>{toast.message}</span>
         </div>,
         document.body
+      )}
+
+      {showTour && (
+        <OnboardingTour
+          steps={tourSteps}
+          onComplete={() => {
+            if (user?.id) {
+              localStorage.setItem(`kh_gdp_receipt_tour_completed_${user.id}`, 'true')
+            }
+            setShowTour(false)
+          }}
+          onSkip={() => {
+            if (user?.id) {
+              localStorage.setItem(`kh_gdp_receipt_tour_completed_${user.id}`, 'true')
+            }
+            setShowTour(false)
+          }}
+        />
       )}
     </div>
   )
