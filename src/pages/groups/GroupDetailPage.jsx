@@ -799,7 +799,7 @@ export default function GroupDetailPage() {
               toggleFavorite(groupId)
               setHeartAnimating(true)
             }}
-            className="db-btn-outline w-full sm:w-auto justify-center"
+            className="db-btn-outline w-full sm:flex-1 lg:flex-initial lg:w-auto justify-center"
             style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
             <span
@@ -819,7 +819,7 @@ export default function GroupDetailPage() {
 
           <button
             onClick={() => setShowShare(true)}
-            className="db-btn-outline w-full sm:w-auto justify-center"
+            className="db-btn-outline w-full sm:flex-1 lg:flex-initial lg:w-auto justify-center"
             style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>person_add</span>
@@ -828,7 +828,7 @@ export default function GroupDetailPage() {
 
           <button
             onClick={() => setShowLogs(true)}
-            className="db-btn-outline w-full sm:w-auto justify-center"
+            className="db-btn-outline w-full sm:flex-1 lg:flex-initial lg:w-auto justify-center"
             style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>history</span>
@@ -838,7 +838,7 @@ export default function GroupDetailPage() {
           {isOwner ? (
             <button
               onClick={() => setShowDeleteConfirm(true)}
-              className="db-btn-outline w-full sm:w-auto justify-center"
+              className="db-btn-outline w-full sm:flex-1 lg:flex-initial lg:w-auto justify-center"
               style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-error)', borderColor: 'rgba(186,26,26,0.3)', background: 'transparent' }}
             >
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>delete</span>
@@ -847,7 +847,7 @@ export default function GroupDetailPage() {
           ) : (
             <button
               onClick={() => setShowLeaveConfirm(true)}
-              className="db-btn-outline w-full sm:w-auto justify-center"
+              className="db-btn-outline w-full sm:flex-1 lg:flex-initial lg:w-auto justify-center"
               style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-error)', borderColor: 'rgba(186,26,26,0.3)', background: 'transparent' }}
             >
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>logout</span>
