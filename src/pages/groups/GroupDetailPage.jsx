@@ -90,23 +90,60 @@ export default function GroupDetailPage() {
   const [showRemovedModal, setShowRemovedModal] = useState(false)
 
   const [editForm, setEditForm] = useState({ name: '', pin: '', icon: '', iconColor: '' })
-  const [showTour, setShowTour] = useState(false)
+  const [showMembersTour, setShowMembersTour] = useState(false)
+  const [showReceiptTour, setShowReceiptTour] = useState(false)
 
+  // 1. Members Tour (Invite & Add Person) - triggers on first load
   useEffect(() => {
     if (loading || !group || !user?.id) return
+
+    const tourCompleted = localStorage.getItem(`kh_gdp_members_tour_completed_${user.id}`)
+    if (!tourCompleted) {
+      const timer = setTimeout(() => {
+        setShowMembersTour(true)
+      }, 1000)
+      return () => clearTimeout(timer)
+    }
+  }, [loading, group, user])
+
+  // 2. Receipt / Transaction Tour - triggers once there are transactions, and members tour is completed/not showing
+  useEffect(() => {
+    if (loading || !group || !user?.id || showMembersTour) return
+
+    // Ensure the first tour is completed before showing receipt tour
+    const membersTourCompleted = localStorage.getItem(`kh_gdp_members_tour_completed_${user.id}`)
+    if (!membersTourCompleted) return
 
     if (bills && bills.length > 0) {
       const tourCompleted = localStorage.getItem(`kh_gdp_receipt_tour_completed_${user.id}`)
       if (!tourCompleted) {
         const timer = setTimeout(() => {
-          setShowTour(true)
+          setShowReceiptTour(true)
         }, 1000)
         return () => clearTimeout(timer)
       }
     }
-  }, [loading, group, user, bills])
+  }, [loading, group, user, bills, showMembersTour])
 
-  const tourSteps = [
+  const membersTourSteps = [
+    {
+      targetSelector: '#tour-gdp-invite-btn',
+      title: 'Invite Your Friends 🔗',
+      content: 'Use this button to copy the group invite link/code/QR code. Send it to your friends so they can join this group and view transactions.'
+    },
+    {
+      targetSelector: '#tour-gdp-add-person-btn',
+      title: 'Add Offline Members 👤',
+      content: 'Use this button to create custom offline/dummy members. You can split bills with them even if they don\'t have a registered account yet!'
+    }
+  ]
+
+  const receiptTourSteps = [
+    {
+      targetSelector: '#tour-gdp-first-expense',
+      title: 'Manage Settlements 🤝',
+      content: 'Click on any logged transaction to view itemized breakdowns, change settlement statuses, and download receipts!'
+    },
     {
       targetSelector: '#tour-gdp-receipt-btn',
       title: 'Generate Group Receipt 🧾',
@@ -845,6 +882,7 @@ export default function GroupDetailPage() {
 
           <button
             onClick={() => setShowShare(true)}
+            id="tour-gdp-invite-btn"
             className="db-btn-outline w-full sm:flex-1 lg:flex-initial lg:w-auto justify-center"
             style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
@@ -943,6 +981,7 @@ export default function GroupDetailPage() {
               onClick={() => setShowAddPerson(true)}
               className="db-btn-primary flex items-center justify-center p-2 sm:px-4"
               title="Add Person"
+              id="tour-gdp-add-person-btn"
             >
               <span className="hidden sm:inline">Add Person</span>
               <span className="inline sm:hidden material-symbols-outlined" style={{ fontSize: '20px' }}>person_add</span>
@@ -1101,6 +1140,7 @@ export default function GroupDetailPage() {
                     <button
                       key={bill.id}
                       onClick={() => setSelectedBill(bill)}
+                      id={idx === 0 ? "tour-gdp-first-expense" : undefined}
                       style={{
                         width: '100%',
                         display: 'flex',
@@ -1427,20 +1467,38 @@ export default function GroupDetailPage() {
         document.body
       )}
 
-      {showTour && (
+      {showMembersTour && (
         <OnboardingTour
-          steps={tourSteps}
+          steps={membersTourSteps}
+          onComplete={() => {
+            if (user?.id) {
+              localStorage.setItem(`kh_gdp_members_tour_completed_${user.id}`, 'true')
+            }
+            setShowMembersTour(false)
+          }}
+          onSkip={() => {
+            if (user?.id) {
+              localStorage.setItem(`kh_gdp_members_tour_completed_${user.id}`, 'true')
+            }
+            setShowMembersTour(false)
+          }}
+        />
+      )}
+
+      {showReceiptTour && (
+        <OnboardingTour
+          steps={receiptTourSteps}
           onComplete={() => {
             if (user?.id) {
               localStorage.setItem(`kh_gdp_receipt_tour_completed_${user.id}`, 'true')
             }
-            setShowTour(false)
+            setShowReceiptTour(false)
           }}
           onSkip={() => {
             if (user?.id) {
               localStorage.setItem(`kh_gdp_receipt_tour_completed_${user.id}`, 'true')
             }
-            setShowTour(false)
+            setShowReceiptTour(false)
           }}
         />
       )}

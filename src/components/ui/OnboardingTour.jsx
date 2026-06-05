@@ -9,6 +9,32 @@ export default function OnboardingTour({ steps, onComplete, onSkip }) {
   const currentStep = steps[currentStepIndex]
   const tooltipRef = useRef(null)
 
+  // Lock scrolling on mount and restore on unmount
+  useEffect(() => {
+    const originalBodyOverflow = document.body.style.overflow
+    const originalBodyTouchAction = document.body.style.touchAction
+    document.body.style.overflow = 'hidden'
+    document.body.style.touchAction = 'none'
+
+    // Also target modal body or other potential scrollable divs
+    const scrollContainers = document.querySelectorAll('.lem-body, .bll-list-card, .tdm-member-list')
+    const savedStates = []
+    scrollContainers.forEach((el) => {
+      savedStates.push({ el, overflow: el.style.overflow, touchAction: el.style.touchAction })
+      el.style.overflow = 'hidden'
+      el.style.touchAction = 'none'
+    })
+
+    return () => {
+      document.body.style.overflow = originalBodyOverflow
+      document.body.style.touchAction = originalBodyTouchAction
+      savedStates.forEach(({ el, overflow, touchAction }) => {
+        el.style.overflow = overflow
+        el.style.touchAction = touchAction
+      })
+    }
+  }, [])
+
   // Function to calculate target coordinates
   const updateCoords = () => {
     if (!currentStep) return
@@ -110,7 +136,7 @@ export default function OnboardingTour({ steps, onComplete, onSkip }) {
     const spaceLeft = coords.rawLeft
     
     // Ensure tooltip doesn't clip on mobile screen edges
-    const isMobile = window.innerWidth < 480
+    const isMobile = window.innerWidth < 640
     const halfWidth = isMobile ? 140 : 160
     let leftPos = coords.left + coords.width / 2
     if (leftPos - halfWidth < 12) {
@@ -121,51 +147,82 @@ export default function OnboardingTour({ steps, onComplete, onSkip }) {
     }
     const arrowOffset = (coords.left + coords.width / 2) - leftPos
 
-    if (spaceBelow > 220) {
-      tooltipStyle = {
-        position: 'absolute',
-        top: `${coords.top + coords.height + 14}px`,
-        left: `${leftPos}px`,
-        transform: 'translateX(-50%)',
-        zIndex: 100000
+    if (isMobile) {
+      const targetCenterY = coords.rawTop + coords.height / 2
+      const viewportCenterY = window.innerHeight / 2
+
+      if (targetCenterY < viewportCenterY) {
+        // Spotlight in upper half -> place tooltip at bottom
+        tooltipStyle = {
+          position: 'fixed',
+          bottom: '96px', // Clear floating bottom nav
+          left: '50%',
+          transform: 'translateX(-50%)',
+          width: 'calc(100% - 32px)',
+          maxWidth: '340px',
+          zIndex: 100000
+        }
+        arrowClass = ''
+      } else {
+        // Spotlight in lower half -> place tooltip at top
+        tooltipStyle = {
+          position: 'fixed',
+          top: '80px', // Clear top bar
+          left: '50%',
+          transform: 'translateX(-50%)',
+          width: 'calc(100% - 32px)',
+          maxWidth: '340px',
+          zIndex: 100000
+        }
+        arrowClass = ''
       }
-      arrowClass = 'kh-tour-arrow--top'
-      arrowStyle = { left: `calc(50% + ${arrowOffset}px)` }
-    } else if (spaceAbove > 220) {
-      tooltipStyle = {
-        position: 'absolute',
-        top: `${coords.top - 14}px`,
-        left: `${leftPos}px`,
-        transform: 'translate(-50%, -100%)',
-        zIndex: 100000
-      }
-      arrowClass = 'kh-tour-arrow--bottom'
-      arrowStyle = { left: `calc(50% + ${arrowOffset}px)` }
-    } else if (spaceRight > 330) {
-      tooltipStyle = {
-        position: 'absolute',
-        top: `${coords.top + coords.height / 2}px`,
-        left: `${coords.left + coords.width + 14}px`,
-        transform: 'translateY(-50%)',
-        zIndex: 100000
-      }
-      arrowClass = 'kh-tour-arrow--left'
-    } else if (spaceLeft > 330) {
-      tooltipStyle = {
-        position: 'absolute',
-        top: `${coords.top + coords.height / 2}px`,
-        left: `${coords.left - 14}px`,
-        transform: 'translate(-100%, -50%)',
-        zIndex: 100000
-      }
-      arrowClass = 'kh-tour-arrow--right'
     } else {
-      tooltipStyle = {
-        position: 'fixed',
-        top: '50%',
-        left: '50%',
-        transform: 'translate(-50%, -50%)',
-        zIndex: 100000
+      if (spaceBelow > 220) {
+        tooltipStyle = {
+          position: 'absolute',
+          top: `${coords.top + coords.height + 14}px`,
+          left: `${leftPos}px`,
+          transform: 'translateX(-50%)',
+          zIndex: 100000
+        }
+        arrowClass = 'kh-tour-arrow--top'
+        arrowStyle = { left: `calc(50% + ${arrowOffset}px)` }
+      } else if (spaceAbove > 220) {
+        tooltipStyle = {
+          position: 'absolute',
+          top: `${coords.top - 14}px`,
+          left: `${leftPos}px`,
+          transform: 'translate(-50%, -100%)',
+          zIndex: 100000
+        }
+        arrowClass = 'kh-tour-arrow--bottom'
+        arrowStyle = { left: `calc(50% + ${arrowOffset}px)` }
+      } else if (spaceRight > 330) {
+        tooltipStyle = {
+          position: 'absolute',
+          top: `${coords.top + coords.height / 2}px`,
+          left: `${coords.left + coords.width + 14}px`,
+          transform: 'translateY(-50%)',
+          zIndex: 100000
+        }
+        arrowClass = 'kh-tour-arrow--left'
+      } else if (spaceLeft > 330) {
+        tooltipStyle = {
+          position: 'absolute',
+          top: `${coords.top + coords.height / 2}px`,
+          left: `${coords.left - 14}px`,
+          transform: 'translate(-100%, -50%)',
+          zIndex: 100000
+        }
+        arrowClass = 'kh-tour-arrow--right'
+      } else {
+        tooltipStyle = {
+          position: 'fixed',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          zIndex: 100000
+        }
       }
     }
   } else {
