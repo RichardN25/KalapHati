@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useGroups } from '../../context/GroupsContext'
@@ -90,6 +91,17 @@ export default function GroupDetailPage() {
   const [savingEdit, setSavingEdit] = useState(false)
   const [heartAnimating, setHeartAnimating] = useState(false)
   const [showLogs, setShowLogs] = useState(false)
+  const [toast, setToast] = useState({ show: false, message: '', type: 'info' })
+
+  // Auto-dismiss toast
+  useEffect(() => {
+    if (toast.show) {
+      const timer = setTimeout(() => {
+        setToast((prev) => ({ ...prev, show: false }))
+      }, 3000)
+      return () => clearTimeout(timer)
+    }
+  }, [toast.show])
 
   // Receipt generation states
   const [isGeneratingReceipt, setIsGeneratingReceipt] = useState(false)
@@ -877,13 +889,23 @@ export default function GroupDetailPage() {
           <div style={{ display: 'flex', gap: '8px' }}>
             {isOwner && (
               <button
-                onClick={() => setShowRemoveConfirm(true)}
-                disabled={!selectedMemberId || selectedMemberId === user?.id}
+                onClick={() => {
+                  if (!selectedMemberId) {
+                    setToast({ show: true, message: 'Please select a member to delete first.', type: 'error' })
+                    return
+                  }
+                  if (selectedMemberId === user?.id) {
+                    setToast({ show: true, message: 'You cannot remove yourself. Use the "Leave Group" button instead.', type: 'error' })
+                    return
+                  }
+                  setShowRemoveConfirm(true)
+                }}
                 className="db-btn-outline flex items-center justify-center p-2 sm:px-4"
                 style={{
                   color: (!selectedMemberId || selectedMemberId === user?.id) ? 'var(--color-secondary)' : 'var(--color-error)',
                   borderColor: (!selectedMemberId || selectedMemberId === user?.id) ? 'var(--color-outline-variant)' : 'rgba(186,26,26,0.3)',
-                  opacity: (!selectedMemberId || selectedMemberId === user?.id) ? 0.5 : 1
+                  opacity: (!selectedMemberId || selectedMemberId === user?.id) ? 0.5 : 1,
+                  cursor: 'pointer'
                 }}
                 title="Remove Person"
               >
@@ -1366,6 +1388,17 @@ export default function GroupDetailPage() {
         progress={receiptProgress}
         statusText={receiptProgressText}
       />
+
+      {/* Toast Notification */}
+      {toast.show && createPortal(
+        <div className={`kh-toast ${toast.type === 'error' ? 'kh-toast--error' : ''}`}>
+          <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
+            {toast.type === 'error' ? 'error' : 'info'}
+          </span>
+          <span>{toast.message}</span>
+        </div>,
+        document.body
+      )}
     </div>
   )
 }

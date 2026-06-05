@@ -77,7 +77,7 @@ export default function BillsPage() {
     setIsExporting(true)
     setExportProgress(10)
     setExportProgressText('Analyzing transaction history...')
-    
+
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
     try {
@@ -127,12 +127,12 @@ export default function BillsPage() {
 
       // 2. Detailed Transactions Table
       const headers = [
-        'Date', 
-        'Description', 
-        'Group', 
-        'Paid By', 
-        'Total Amount (PHP)', 
-        'Notes', 
+        'Date',
+        'Description',
+        'Group',
+        'Paid By',
+        'Total Amount (PHP)',
+        'Notes',
         'Items Summary',
         'Individual Shares',
         'Outstanding Debts'
@@ -146,7 +146,7 @@ export default function BillsPage() {
         const payer = bill.payer_name || userMap[bill.paid_by] || 'Unknown'
         const total = bill.total_amount || 0
         const notes = bill.notes || ''
-        
+
         // Compile items summary
         const itemsSummary = (bill.items || [])
           .map(item => `${item.name} (Php ${item.price.toFixed(2)})`)
@@ -215,7 +215,7 @@ export default function BillsPage() {
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.setAttribute('href', url)
-      link.setAttribute('download', `KalapHati_Transactions_${new Date().toISOString().slice(0,10)}.csv`)
+      link.setAttribute('download', `KalapHati_Transactions_${new Date().toISOString().slice(0, 10)}.csv`)
       link.style.visibility = 'hidden'
       document.body.appendChild(link)
       link.click()
@@ -224,7 +224,7 @@ export default function BillsPage() {
       setExportProgress(100)
       setExportProgressText('CSV file downloaded successfully!')
       await sleep(1200)
-      
+
       setIsExporting(false)
     } catch (err) {
       alert('Failed to export transactions: ' + err.message)
@@ -297,9 +297,9 @@ export default function BillsPage() {
 
       <div className="db-card bll-list-card">
         <div className="bll-list-header">
-          <h3 className="db-section-title">Recent History</h3>
-          <button 
-            className="bll-export-btn" 
+          <h3 className="db-section-title">Recent Transactions</h3>
+          <button
+            className="bll-export-btn"
             onClick={handleExportCSV}
             disabled={isExporting}
           >
@@ -479,10 +479,10 @@ export default function BillsPage() {
       />
 
       {/* No Transactions Modal */}
-      <Modal 
-        isOpen={showNoExportModal} 
-        onClose={() => setShowNoExportModal(false)} 
-        title="No Transactions" 
+      <Modal
+        isOpen={showNoExportModal}
+        onClose={() => setShowNoExportModal(false)}
+        title="No Transactions"
         size="sm"
       >
         <div className="modal-content" style={{ display: 'flex', flexDirection: 'column', gap: '20px', alignItems: 'center', textAlign: 'center', padding: '10px 0' }}>
