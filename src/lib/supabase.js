@@ -628,3 +628,42 @@ export async function getSettlementsByGroupId(groupId) {
 
   return { data: data || [], error }
 }
+
+// ============================================================
+// ACTIVITY LOGS
+// ============================================================
+
+export async function logActivity({ group_id, user_id, action_type, description }) {
+  const { data, error } = await supabase
+    .from('be_activity_logs')
+    .insert({
+      id: uid('act_'),
+      group_id,
+      user_id,
+      action_type,
+      description,
+      created_at: new Date().toISOString()
+    })
+    .select()
+    .single()
+
+  return { data, error }
+}
+
+export async function getActivityLogs(groupId) {
+  const { data, error } = await supabase
+    .from('be_activity_logs')
+    .select('*, be_users(username)')
+    .eq('group_id', groupId)
+    .order('created_at', { ascending: false })
+
+  if (error) return { data: [], error }
+
+  const enriched = (data || []).map((log) => ({
+    ...log,
+    username: log.be_users?.username || 'Unknown User'
+  }))
+
+  return { data: enriched, error: null }
+}
+

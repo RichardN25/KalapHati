@@ -5,6 +5,7 @@ import { useGroups } from '../../context/GroupsContext'
 import { formatPHP, getInitials, GROUP_ICONS, truncate, getInviteUrl } from '../../lib/constants'
 import * as db from '../../lib/supabase'
 import ShareGroupModal from '../../components/groups/ShareGroupModal'
+import ActivityLogModal from '../../components/groups/ActivityLogModal'
 import { useBills } from '../../context/BillsContext'
 import LogExpenseModal from '../../components/bills/LogExpenseModal'
 import TransactionDetailModal from '../../components/bills/TransactionDetailModal'
@@ -88,6 +89,7 @@ export default function GroupDetailPage() {
   const [editForm, setEditForm] = useState({ name: '', pin: '', icon: '', iconColor: '' })
   const [savingEdit, setSavingEdit] = useState(false)
   const [heartAnimating, setHeartAnimating] = useState(false)
+  const [showLogs, setShowLogs] = useState(false)
 
   // Receipt generation states
   const [isGeneratingReceipt, setIsGeneratingReceipt] = useState(false)
@@ -174,6 +176,13 @@ export default function GroupDetailPage() {
 
       const { error: joinError } = await db.addGroupMember({ group_id: groupId, user_id: userId })
       if (joinError) throw new Error(joinError.message)
+
+      await db.logActivity({
+        group_id: groupId,
+        user_id: user?.id,
+        action_type: 'MEMBER_JOIN',
+        description: `${user?.username || 'Someone'} added ${newPersonName} to the group`
+      })
 
       const { data: memberData } = await db.getGroupMembers(groupId)
       setMembers(memberData || [])
@@ -600,6 +609,14 @@ export default function GroupDetailPage() {
         iconColor: editForm.iconColor || '#ff5f00'
       })
       if (error) throw new Error(error.message)
+
+      await db.logActivity({
+        group_id: groupId,
+        user_id: user?.id,
+        action_type: 'GROUP_UPDATE',
+        description: `${user?.username || 'Someone'} updated group settings`
+      })
+
       setGroup(updatedGroup)
       setShowEditGroup(false)
     } catch (err) {
@@ -795,6 +812,15 @@ export default function GroupDetailPage() {
           >
             <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>person_add</span>
             Invite
+          </button>
+
+          <button
+            onClick={() => setShowLogs(true)}
+            className="db-btn-outline w-full sm:w-auto justify-center"
+            style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', gap: '8px' }}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>history</span>
+            History
           </button>
 
           {isOwner ? (
@@ -1326,6 +1352,13 @@ export default function GroupDetailPage() {
           </div>
         </div>
       </Modal>
+
+      {/* Activity Log Modal */}
+      <ActivityLogModal
+        isOpen={showLogs}
+        onClose={() => setShowLogs(false)}
+        groupId={groupId}
+      />
 
       {/* Receipt Generation Progress HUD */}
       <ReceiptProgressModal

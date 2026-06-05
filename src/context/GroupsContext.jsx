@@ -81,6 +81,15 @@ export function GroupsProvider({ children }) {
 
       // Owner is automatically a member
       await db.addGroupMember({ group_id: group.id, user_id: user.id })
+
+      // Log activity
+      await db.logActivity({
+        group_id: group.id,
+        user_id: user.id,
+        action_type: 'GROUP_CREATE',
+        description: `${user.username} created the group '${group.name}'`
+      })
+
       setGroups((prev) => [...prev, group])
       return group
     },
@@ -102,6 +111,14 @@ export function GroupsProvider({ children }) {
       })
       if (memberError) throw new Error(memberError.message)
 
+      // Log activity
+      await db.logActivity({
+        group_id: group.id,
+        user_id: user.id,
+        action_type: 'MEMBER_JOIN',
+        description: `${user.username} joined the group using an invite code`
+      })
+
       setGroups((prev) => [...prev, group])
       return group
     },
@@ -111,6 +128,14 @@ export function GroupsProvider({ children }) {
   /** Remove the current user from a group */
   const leaveGroup = useCallback(
     async (groupId) => {
+      // Log activity
+      await db.logActivity({
+        group_id: groupId,
+        user_id: user.id,
+        action_type: 'MEMBER_LEAVE',
+        description: `${user.username} left the group`
+      })
+
       await db.removeGroupMember({ group_id: groupId, user_id: user.id })
       setGroups((prev) => prev.filter((g) => g.id !== groupId))
     },
@@ -119,12 +144,24 @@ export function GroupsProvider({ children }) {
 
   /** Group owner removes another member */
   const removeMember = useCallback(async (groupId, targetUserId) => {
+    // Look up username of targetUserId
+    const { data: targetUser } = await db.getUserById(targetUserId)
+    const targetUsername = targetUser?.username || 'Someone'
+
+    // Log activity
+    await db.logActivity({
+      group_id: groupId,
+      user_id: user?.id,
+      action_type: 'MEMBER_REMOVE',
+      description: `${user?.username || 'Someone'} removed ${targetUsername} from the group`
+    })
+
     const { error } = await db.removeGroupMember({
       group_id: groupId,
       user_id: targetUserId,
     })
     if (error) throw new Error(error.message)
-  }, [])
+  }, [user])
 
   /** Group owner deletes the entire group */
   const deleteGroup = useCallback(async (groupId) => {
