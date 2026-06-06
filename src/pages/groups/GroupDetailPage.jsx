@@ -135,6 +135,11 @@ export default function GroupDetailPage() {
       targetSelector: '#tour-gdp-add-person-btn',
       title: 'Add Offline Members 👤',
       content: 'Use this button to create custom offline/dummy members. You can split bills with them even if they don\'t have a registered account yet!'
+    },
+    {
+      targetSelector: '#tour-gdp-log-expense-btn',
+      title: 'Log Shared Expense ➕',
+      content: 'Ready to split a bill? Click this button to log a new transaction, input amount, and select splits among group members.'
     }
   ]
 
@@ -1112,6 +1117,7 @@ export default function GroupDetailPage() {
               }}
               className="db-btn-primary flex items-center justify-center p-2 sm:px-4 gap-2"
               title="Log Expense"
+              id="tour-gdp-log-expense-btn"
             >
               <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>add</span>
               <span className="hidden sm:inline">Log Expense</span>
