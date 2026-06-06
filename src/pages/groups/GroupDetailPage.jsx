@@ -801,12 +801,30 @@ export default function GroupDetailPage() {
             </h2>
             {group.pin && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--color-surface-container)', padding: '4px 12px', borderRadius: '8px' }}>
-                <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-secondary)', letterSpacing: '0.1em', fontFamily: 'monospace' }}>
-                  PIN: {showPin ? group.pin : '*'.repeat(group.pin.length)}
-                </span>
+                <button
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(group.pin)
+                      setToast({ show: true, message: 'PIN copied to clipboard!', type: 'success' })
+                    } catch (err) {
+                      setToast({ show: true, message: 'Failed to copy PIN.', type: 'error' })
+                    }
+                  }}
+                  style={{ background: 'transparent', border: 'none', padding: 0, display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
+                  title="Click to copy PIN"
+                >
+                  <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-secondary)', letterSpacing: '0.1em', fontFamily: 'monospace' }}>
+                    PIN: {showPin ? group.pin : '*'.repeat(group.pin.length)}
+                  </span>
+                  <span className="material-symbols-outlined" style={{ fontSize: '16px', color: 'var(--color-secondary)', opacity: 0.7 }}>
+                    content_copy
+                  </span>
+                </button>
+                <div style={{ width: '1px', height: '14px', background: 'var(--color-outline-variant)', opacity: 0.5 }} />
                 <button
                   onClick={() => setShowPin(!showPin)}
                   style={{ background: 'transparent', border: 'none', color: 'var(--color-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  title={showPin ? 'Hide PIN' : 'Show PIN'}
                 >
                   <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
                     {showPin ? 'visibility_off' : 'visibility'}
