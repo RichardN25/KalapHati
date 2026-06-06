@@ -18,6 +18,11 @@ export default function BottomNav() {
             <Link
               key={item.path}
               to={item.path}
+              id={
+                item.path === '/dashboard' ? 'tour-bottom-nav-dashboard' :
+                item.path === '/groups' ? 'tour-bottom-nav-groups' :
+                item.path === '/bills' ? 'tour-bottom-nav-bills' : undefined
+              }
               className={`bottom-nav__item${isActive ? ' bottom-nav__item--active' : ''}`}
             >
               <span className="material-symbols-outlined bottom-nav__icon">{item.icon}</span>

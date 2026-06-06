@@ -59,6 +59,11 @@ export default function Sidebar({ isOpen, onClose, onCreateGroup }) {
             <NavLink
               key={item.path}
               to={item.path}
+              id={
+                item.path === '/dashboard' ? 'tour-nav-dashboard' :
+                item.path === '/groups' ? 'tour-nav-groups' :
+                item.path === '/bills' ? 'tour-nav-bills' : undefined
+              }
               onClick={onClose}
               className={({ isActive }) =>
                 `sidebar-nav__item${isActive ? ' sidebar-nav__item--active' : ''}`
@@ -87,7 +92,7 @@ export default function Sidebar({ isOpen, onClose, onCreateGroup }) {
             </div>
             <div className="sidebar-footer__user-info">
               <p className="sidebar-footer__username">{user?.username || 'Guest'}</p>
-              <p className="sidebar-footer__signed-in">Signed in locally</p>
+              <p className="sidebar-footer__signed-in">Signed in</p>
             </div>
           </div>
 

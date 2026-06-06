@@ -32,6 +32,12 @@ export default function GroupsPage() {
     }
   }, [user])
 
+  useEffect(() => {
+    if (user?.id) {
+      localStorage.setItem(`kh_groups_viewed_${user.id}`, 'true')
+    }
+  }, [user])
+
   const tourSteps = [
     {
       targetSelector: '#tour-group-actions',

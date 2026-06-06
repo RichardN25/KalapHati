@@ -7,6 +7,7 @@ import { formatPHP, truncate } from '../../lib/constants'
 import { supabase } from '../../lib/supabase'
 import CreateGroupModal from '../../components/groups/CreateGroupModal'
 import JoinGroupModal from '../../components/groups/JoinGroupModal'
+import OnboardingTour from '../../components/ui/OnboardingTour'
 
 
 export default function DashboardPage() {
@@ -17,6 +18,38 @@ export default function DashboardPage() {
 
   const [showCreate, setShowCreate] = useState(false)
   const [showJoin, setShowJoin] = useState(false)
+  const [showNavTour, setShowNavTour] = useState(false)
+
+  useEffect(() => {
+    if (groupsLoading || !user?.id) return
+
+    const groupsViewed = localStorage.getItem(`kh_groups_viewed_${user.id}`)
+    if (!groupsViewed) {
+      const timer = setTimeout(() => {
+        setShowNavTour(true)
+      }, 1000)
+      return () => clearTimeout(timer)
+    }
+  }, [groupsLoading, user])
+
+  const isMobileOrTablet = window.innerWidth < 1024
+  const navTourSteps = [
+    {
+      targetSelector: isMobileOrTablet ? '#tour-bottom-nav-dashboard' : '#tour-nav-dashboard',
+      title: 'Dashboard 📊',
+      content: 'Your command center. View your overall balance summaries and check recent group activity feeds.'
+    },
+    {
+      targetSelector: isMobileOrTablet ? '#tour-bottom-nav-groups' : '#tour-nav-groups',
+      title: 'Explore Groups 👥',
+      content: 'All shared expenses, transactions, and settlement actions live within Groups. You must create or join a group to start splitting bills!'
+    },
+    {
+      targetSelector: isMobileOrTablet ? '#tour-bottom-nav-bills' : '#tour-nav-bills',
+      title: 'Bills & History 🧾',
+      content: 'View your personal expense history across all groups. Track and review past transactions.'
+    }
+  ]
 
 
   // Handle auto-joining group if there's a pending invite code in sessionStorage
@@ -407,6 +440,24 @@ export default function DashboardPage() {
         onClose={() => setShowJoin(false)}
         onSuccess={(group) => navigate(`/groups/${group.id}`)}
       />
+
+      {showNavTour && (
+        <OnboardingTour
+          steps={navTourSteps}
+          onComplete={() => {
+            if (user?.id) {
+              localStorage.setItem(`kh_groups_viewed_${user.id}`, 'true')
+            }
+            setShowNavTour(false)
+          }}
+          onSkip={() => {
+            if (user?.id) {
+              localStorage.setItem(`kh_groups_viewed_${user.id}`, 'true')
+            }
+            setShowNavTour(false)
+          }}
+        />
+      )}
     </div>
   )
 }
