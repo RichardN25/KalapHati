@@ -9,11 +9,15 @@ import { useGroups } from '../../context/GroupsContext'
 export default function JoinGroupModal({ isOpen, onClose, onSuccess }) {
   const { joinGroup } = useGroups()
   const [code, setCode] = useState('')
+  const [pin, setPin] = useState('')
+  const [pinRequired, setPinRequired] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
   function resetAndClose() {
     setCode('')
+    setPin('')
+    setPinRequired(false)
     setError('')
     onClose()
   }
@@ -28,13 +32,26 @@ export default function JoinGroupModal({ isOpen, onClose, onSuccess }) {
       return
     }
 
+    if (pinRequired) {
+      const trimmedPin = pin.trim()
+      if (trimmedPin.length !== 4) {
+        setError('Group PIN must be exactly 4 digits.')
+        return
+      }
+    }
+
     setLoading(true)
     try {
-      const group = await joinGroup(trimmed)
+      const group = await joinGroup(trimmed, pinRequired ? pin : null)
       resetAndClose()
       onSuccess?.(group)
     } catch (err) {
-      setError(err.message || 'Failed to join group.')
+      if (err.message === 'PIN_REQUIRED') {
+        setPinRequired(true)
+        setError('')
+      } else {
+        setError(err.message || 'Failed to join group.')
+      }
     } finally {
       setLoading(false)
     }
@@ -70,8 +87,26 @@ export default function JoinGroupModal({ isOpen, onClose, onSuccess }) {
             maxLength={6}
             autoFocus
             className="modal-input join-input"
+            disabled={pinRequired}
           />
         </div>
+
+        {pinRequired && (
+          <div className="modal-field animate-slide-down">
+            <label className="modal-label">Group PIN Required</label>
+            <input
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+              placeholder="4-digit PIN"
+              autoFocus
+              className="modal-input"
+              style={{ textAlign: 'center', letterSpacing: '0.4em' }}
+            />
+          </div>
+        )}
 
         {/* Info note */}
         <div className="join-info-box">
@@ -85,7 +120,7 @@ export default function JoinGroupModal({ isOpen, onClose, onSuccess }) {
         <div className="modal-actions-row">
           <button
             type="submit"
-            disabled={loading || code.length !== 6}
+            disabled={loading || code.length !== 6 || (pinRequired && pin.length !== 4)}
             className="modal-btn-primary"
           >
             {loading ? 'Joining…' : 'Join Group'}

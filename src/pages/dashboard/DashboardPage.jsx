@@ -59,17 +59,9 @@ export default function DashboardPage() {
     const pendingCode = sessionStorage.getItem('pending_join_code')
     if (pendingCode) {
       sessionStorage.removeItem('pending_join_code')
-      async function autoJoin() {
-        try {
-          const group = await joinGroup(pendingCode)
-          navigate(`/groups/${group.id}`, { replace: true })
-        } catch (err) {
-          console.error('Failed to auto-join pending group:', err)
-        }
-      }
-      autoJoin()
+      navigate(`/join/${pendingCode}`, { replace: true })
     }
-  }, [user, joinGroup, navigate])
+  }, [user, navigate])
 
   useEffect(() => {
     fetchGroups()

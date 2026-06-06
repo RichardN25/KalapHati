@@ -98,12 +98,22 @@ export function GroupsProvider({ children }) {
 
   /** Join an existing group via its 6-char invite code */
   const joinGroup = useCallback(
-    async (code) => {
+    async (code, pin = null) => {
       const { data: group, error } = await db.getGroupByCode(code)
       if (error || !group) throw new Error('Invalid group code. Please check and try again.')
 
       const alreadyMember = await db.isMember(group.id, user.id)
       if (alreadyMember) throw new Error('You are already a member of this group.')
+
+      // PIN Validation
+      if (group.pin) {
+        if (!pin) {
+          throw new Error('PIN_REQUIRED')
+        }
+        if (group.pin !== pin) {
+          throw new Error('Incorrect PIN. Please try again.')
+        }
+      }
 
       const { error: memberError } = await db.addGroupMember({
         group_id: group.id,
