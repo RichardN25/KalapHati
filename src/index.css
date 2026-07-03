@@ -3494,6 +3494,7 @@
     opacity: 0;
     transform: translate(-50%, 16px);
   }
+
   to {
     opacity: 1;
     transform: translate(-50%, 0);
@@ -3687,4 +3688,42 @@
     width: 280px;
     padding: 16px;
   }
+}
+
+/* Bypass all modal animations during quick transition */
+.skip-animation,
+.skip-animation * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* premium sideways slide transition animations for modals */
+@keyframes lem-slide-left-enter {
+  from {
+    opacity: 0;
+    transform: translateX(32px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes lem-slide-right-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-32px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.lem-panel.lem-transition-forward {
+  animation: lem-slide-left-enter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+}
+
+.lem-panel.lem-transition-backward {
+  animation: lem-slide-right-enter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both !important;
 }

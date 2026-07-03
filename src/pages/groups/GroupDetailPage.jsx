@@ -76,6 +76,8 @@ export default function GroupDetailPage() {
   const [showLogExpense, setShowLogExpense] = useState(false)
   const [selectedBill, setSelectedBill] = useState(null)
   const [billToEdit, setBillToEdit] = useState(null)
+  const [isSwitchingModal, setIsSwitchingModal] = useState(false)
+  const [transitionDirection, setTransitionDirection] = useState('forward') // 'forward' | 'backward'
   const [activityPage, setActivityPage] = useState(1)
 
   // New member states
@@ -790,6 +792,8 @@ export default function GroupDetailPage() {
     },
   ]
 
+  const isAnyModalOpen = showLogExpense || !!billToEdit || !!selectedBill || showAddPerson || showShare || showEditGroup || showPin || showLeaveConfirm || showDeleteConfirm || showRemovedModal
+
   return (
     <div className="grp-page animate-fade-in" style={{ paddingBottom: '40px' }}>
       {/* Breadcrumb */}
@@ -1318,21 +1322,42 @@ export default function GroupDetailPage() {
         onClose={() => {
           setShowLogExpense(false)
           setBillToEdit(null)
+          setIsSwitchingModal(false)
+        }}
+        onCancel={() => {
+          if (billToEdit) {
+            setIsSwitchingModal(true)
+            setTransitionDirection('backward')
+            setSelectedBill(billToEdit)
+            setBillToEdit(null)
+          } else {
+            setShowLogExpense(false)
+            setIsSwitchingModal(false)
+          }
         }}
         group={group}
         members={members}
         billToEdit={billToEdit}
+        skipBackdrop={isSwitchingModal}
+        animationType={isSwitchingModal ? transitionDirection : 'default'}
       />
       <TransactionDetailModal
         isOpen={!!selectedBill}
-        onClose={() => setSelectedBill(null)}
+        onClose={() => {
+          setSelectedBill(null)
+          setIsSwitchingModal(false)
+        }}
         onEdit={(bill) => {
+          setIsSwitchingModal(true)
+          setTransitionDirection('forward')
           setBillToEdit(bill)
           setSelectedBill(null)
         }}
         bill={selectedBill}
         members={members}
         group={group}
+        skipBackdrop={isSwitchingModal}
+        animationType={isSwitchingModal ? transitionDirection : 'default'}
       />
 
       {/* Add Person Modal */}
@@ -1535,7 +1560,7 @@ export default function GroupDetailPage() {
         document.body
       )}
 
-      {showMembersTour && (
+      {showMembersTour && !isAnyModalOpen && (
         <OnboardingTour
           steps={membersTourSteps}
           onComplete={() => {
@@ -1553,7 +1578,7 @@ export default function GroupDetailPage() {
         />
       )}
 
-      {showReceiptTour && (
+      {showReceiptTour && !isAnyModalOpen && (
         <OnboardingTour
           steps={receiptTourSteps}
           onComplete={() => {

@@ -14,7 +14,7 @@ function cleanUsername(name) {
   return name.replace(/\s*\((Guest|Dummy)\)\s*$/i, '')
 }
 
-export default function TransactionDetailModal({ isOpen, onClose, bill, members, onEdit, group }) {
+export default function TransactionDetailModal({ isOpen, onClose, bill, members, onEdit, group, skipBackdrop, animationType }) {
   const { user, updateOnboardingStatus } = useAuth()
   const { removeBill, markSettled, markUnsettled } = useBills()
 
@@ -624,12 +624,18 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
   }).toUpperCase()
   const timeStr = dateObj.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
+  const panelClass = animationType === 'forward'
+    ? 'lem-transition-forward'
+    : animationType === 'backward'
+    ? 'lem-transition-backward'
+    : ''
+
   // Render
   const content = (
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Transaction Details">
-      <div className="modal-backdrop" onClick={() => !showDeleteConfirm && onClose()} />
+      <div className={`modal-backdrop ${skipBackdrop ? 'skip-animation' : ''}`} onClick={() => !showDeleteConfirm && onClose()} />
 
-      <div className="lem-panel">
+      <div className={`lem-panel ${panelClass}`}>
         <header className="lem-header">
           <div className="lem-header-left">
             <div className="lem-header-icon">
@@ -682,6 +688,66 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
             </div>
           </div>
 
+          {/* Itemized Details */}
+          <div className="lem-section" style={{ borderBottom: '1px solid var(--color-surface-container)', paddingBottom: 20 }}>
+            <p style={{
+              fontSize: 11, fontWeight: 700, letterSpacing: '0.1em',
+              textTransform: 'uppercase', color: 'var(--color-secondary)', marginBottom: 14,
+            }}>
+              Itemized Details
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {bill.items.map((item, idx) => {
+                const itemAssignees = item.assigned_to?.map(uid => members.find(m => m.user_id === uid)).filter(Boolean) || []
+                return (
+                  <div key={idx} style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    padding: '10px 14px', background: 'var(--color-surface-container-lowest)',
+                    borderRadius: 12, border: '1px solid var(--color-surface-container-low)'
+                  }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-on-surface)' }}>
+                        {item.name}
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span style={{ fontSize: 10, color: 'var(--color-secondary)' }}>Split with:</span>
+                        <div style={{ display: 'flex', alignItems: 'center' }}>
+                          {itemAssignees.map((m, sIdx) => (
+                            <div
+                              key={m.user_id}
+                              style={{
+                                width: 18,
+                                height: 18,
+                                borderRadius: '50%',
+                                background: m.user_id === user?.id ? 'var(--color-primary-container)' : 'var(--color-surface-container-highest)',
+                                color: m.user_id === user?.id ? 'var(--color-on-primary)' : 'var(--color-secondary)',
+                                border: '1px solid var(--color-surface-container-lowest)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: 8,
+                                fontWeight: 700,
+                                marginLeft: sIdx === 0 ? 0 : -6,
+                                zIndex: 10 - sIdx,
+                                position: 'relative'
+                              }}
+                              title={cleanUsername(m.username)}
+                            >
+                              {getInitials(cleanUsername(m.username))}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-on-surface)', fontVariantNumeric: 'tabular-nums' }}>
+                      {formatPHP(item.price)}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
           <div className="lem-section" style={{ paddingBottom: 24 }}>
             <p style={{
               fontSize: 11, fontWeight: 700, letterSpacing: '0.1em',
@@ -695,7 +761,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
                 const isSelf = b.user.user_id === user?.id
                 return (
                   <div key={b.user.user_id} className="tdm-member-row">
-                    <div 
+                    <div
                       className={`tdm-member-avatar ${isSelf ? 'tdm-member-avatar--self' : 'tdm-member-avatar--other'}`}
                       style={b.user.is_offline ? {
                         backgroundColor: 'var(--color-surface-container-high)',

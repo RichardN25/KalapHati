@@ -10,7 +10,7 @@ function cleanUsername(name) {
   return name.replace(/\s*\((Guest|Dummy)\)\s*$/i, '')
 }
 
-export default function LogExpenseModal({ isOpen, onClose, group, members, billToEdit }) {
+export default function LogExpenseModal({ isOpen, onClose, onCancel, group, members, billToEdit, skipBackdrop, animationType }) {
   const { user, updateOnboardingStatus } = useAuth()
   const { addBill, updateBill } = useBills()
 
@@ -267,13 +267,29 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
     onClose()
   }
 
+  function handleCancelClick() {
+    setIsEditingTitle(false)
+    setError('')
+    if (onCancel) {
+      onCancel()
+    } else {
+      onClose()
+    }
+  }
+
   if (!isOpen) return null
+
+  const panelClass = animationType === 'forward'
+    ? 'lem-transition-forward'
+    : animationType === 'backward'
+    ? 'lem-transition-backward'
+    : ''
 
   const modalContent = (
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Log New Expense">
-      <div className="modal-backdrop" onClick={resetAndClose} />
+      <div className={`modal-backdrop ${skipBackdrop ? 'skip-animation' : ''}`} onClick={resetAndClose} />
 
-      <div className="lem-panel">
+      <div className={`lem-panel ${panelClass}`}>
 
         {/* ── Header ── */}
         <header className="lem-header">
@@ -527,7 +543,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
         <footer className="lem-footer">
           <button
             type="button"
-            onClick={resetAndClose}
+            onClick={handleCancelClick}
             className="lem-btn-cancel"
           >
             Cancel
