@@ -91,6 +91,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
     { id: Date.now().toString(), name: '', price: '', assigned_to: memberIds }
   ])
 
+  const [serviceCharge, setServiceCharge] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -99,16 +100,25 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
       setTitle(billToEdit.title)
       setPayerId(billToEdit.paid_by)
       if (billToEdit.items && billToEdit.items.length > 0) {
-        setItems(billToEdit.items.map(i => ({
+        // Find if there is a Service Charge item
+        const scItem = billToEdit.items.find(i => i.name === 'Service Charge')
+        if (scItem) {
+          setServiceCharge(scItem.price.toString())
+        } else {
+          setServiceCharge('')
+        }
+
+        const filteredItems = billToEdit.items.filter(i => i.name !== 'Service Charge')
+        setItems(filteredItems.map(i => ({
           ...i,
           id: i.id || Date.now().toString() + Math.random(),
           price: i.price.toString()
         })))
-        
+
         // Determine tab
         const totalMembers = memberIds.length
         let isEqual = true
-        for (const item of billToEdit.items) {
+        for (const item of filteredItems) {
           if (item.assigned_to?.length !== totalMembers) {
             isEqual = false
             break
@@ -122,12 +132,15 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
       setPayerId(user?.id || '')
       setItems([{ id: Date.now().toString(), name: '', price: '', assigned_to: memberIds }])
       setTab('equal')
+      setServiceCharge('')
     }
   }, [billToEdit, isOpen, memberIds, user?.id])
 
   const totalAmount = useMemo(() => {
-    return items.reduce((sum, item) => sum + (parseFloat(item.price) || 0), 0)
-  }, [items])
+    const itemsTotal = items.reduce((sum, item) => sum + (parseFloat(item.price) || 0), 0)
+    const chargeVal = parseFloat(serviceCharge) || 0
+    return itemsTotal + chargeVal
+  }, [items, serviceCharge])
 
   useEffect(() => {
     if (tab !== 'equal') return
@@ -210,16 +223,28 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
 
     setLoading(true)
     try {
+      const chargeVal = parseFloat(serviceCharge) || 0
+      const finalItems = validItems.map(i => ({
+        name: i.name,
+        price: parseFloat(i.price),
+        assigned_to: i.assigned_to
+      }))
+
+      if (chargeVal > 0) {
+        const participants = Array.from(new Set(validItems.flatMap(i => i.assigned_to)))
+        finalItems.push({
+          name: 'Service Charge',
+          price: chargeVal,
+          assigned_to: participants.length > 0 ? participants : memberIds
+        })
+      }
+
       const billData = {
         group_id: group.id,
         title: title.trim(),
         paid_by: payerId,
         created_by: user.id,
-        items: validItems.map(i => ({
-          name: i.name,
-          price: parseFloat(i.price),
-          assigned_to: i.assigned_to
-        }))
+        items: finalItems
       }
 
       if (billToEdit) {
@@ -227,7 +252,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
       } else {
         await addBill(billData)
       }
-      
+
       resetAndClose()
     } catch (err) {
       setError(err.message || 'Failed to save expense.')
@@ -326,7 +351,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
             </div>
             {tab === 'custom' && (
               <p className="lem-toggle-hint">
-                Select which members share each item. Tap a name to toggle them in or out.
+                Select which members share each item.
               </p>
             )}
           </div>
@@ -404,7 +429,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
                             className={`lem-chip ${isSelected ? 'lem-chip--on' : 'lem-chip--off'}`}
                             style={m.is_offline ? { borderStyle: 'dashed', borderColor: 'var(--color-outline-variant)' } : {}}
                           >
-                            <span 
+                            <span
                               className="lem-chip-avatar"
                               style={m.is_offline && !isSelected ? { backgroundColor: 'var(--color-surface-container-highest)', color: 'var(--color-secondary)' } : {}}
                             >
@@ -432,6 +457,34 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
                   )}
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* Service Charge */}
+          <div className="lem-section">
+            <div className="lem-item-card">
+              <div className="lem-item-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '16px' }}>
+                <div style={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-on-surface)' }}>
+                    Service Charge
+                  </span>
+                  <span style={{ fontSize: '11px', color: 'var(--color-secondary)', marginLeft: '6px' }}>
+                    (Optional)
+                  </span>
+                </div>
+                <div className="lem-item-price-cell">
+                  <span className="lem-currency">₱</span>
+                  <input
+                    className="lem-price-input"
+                    placeholder="0.00"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={serviceCharge}
+                    onChange={(e) => setServiceCharge(e.target.value)}
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
