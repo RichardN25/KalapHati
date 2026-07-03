@@ -151,7 +151,28 @@ export default function OnboardingTour({ steps, onComplete, onSkip }) {
     // On mobile viewports we use a lower threshold since tooltips are smaller and space is tight.
     const threshold = isMobile ? 130 : 220
 
-    if (spaceBelow >= threshold || spaceBelow >= spaceAbove) {
+    if (spaceBelow < threshold && spaceAbove < threshold) {
+      // Fallback: place fixed at bottom or top of viewport when target takes up too much space
+      const targetCenterY = coords.rawTop + coords.height / 2
+      const placeAtTop = targetCenterY > window.innerHeight / 2
+      
+      tooltipStyle = {
+        position: 'fixed',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        zIndex: 100000,
+        width: isMobile ? '280px' : '320px'
+      }
+      
+      if (placeAtTop) {
+        tooltipStyle.top = 'max(24px, env(safe-area-inset-top))'
+      } else {
+        tooltipStyle.bottom = 'max(24px, env(safe-area-inset-bottom))'
+      }
+      
+      arrowClass = ''
+      arrowStyle = {}
+    } else if (spaceBelow >= threshold || spaceBelow >= spaceAbove) {
       // Place below target
       tooltipStyle = {
         position: 'absolute',
