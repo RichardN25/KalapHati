@@ -261,7 +261,7 @@ export default function DashboardPage() {
         {/* Recent Activity */}
         <div className="db-card db-activity-card">
           <div className="db-section-header">
-            <h4 className="db-section-title">Recent Expenses</h4>
+            <h4 className="db-section-title">Recent Transactions</h4>
             {bills.length > 0 && (
               <button onClick={() => navigate('/bills')} className="db-see-all">See All</button>
             )}
