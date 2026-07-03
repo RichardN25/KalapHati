@@ -208,9 +208,9 @@ export default function DashboardPage() {
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              padding: '24px 16px 40px',
+              padding: '24px 16px',
               textAlign: 'center',
-              minHeight: '180px',
+              flex: 1,
               gap: '12px',
               boxSizing: 'border-box'
             }}>
