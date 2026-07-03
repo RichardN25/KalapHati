@@ -68,9 +68,9 @@ export default function GroupDetailPage() {
   const { bills, groupBalances, fetchBills, fetchGroupBalances } = useBills()
   const navigate = useNavigate()
 
-  const [group, setGroup] = useState(null)
+  const [group, setGroup] = useState(() => groups.find((g) => g.id === groupId) || null)
   const [members, setMembers] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => !groups.some((g) => g.id === groupId))
   const [showShare, setShowShare] = useState(false)
   const [removingId, setRemovingId] = useState(null)
   const [showLogExpense, setShowLogExpense] = useState(false)
@@ -213,8 +213,16 @@ export default function GroupDetailPage() {
 
   // Load group + members on mount/groupId change
   useEffect(() => {
-    loadData(true)
-  }, [loadData])
+    const hasCache = groups.some((g) => g.id === groupId)
+    if (hasCache) {
+      const cached = groups.find((g) => g.id === groupId)
+      setGroup(cached)
+      setLoading(false)
+      loadData(false) // load silently in the background
+    } else {
+      loadData(true) // show full loading spinner
+    }
+  }, [groupId, loadData, groups])
 
   // Listen to Supabase Realtime events to sync database in real-time
   useEffect(() => {
