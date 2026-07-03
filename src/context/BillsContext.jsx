@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
 import * as db from '../lib/supabase'
 import { useAuth } from './AuthContext'
 
@@ -10,6 +10,8 @@ export function BillsProvider({ children }) {
   const [groupBalances, setGroupBalances] = useState([])
   const [userBalances, setUserBalances] = useState({ youOwe: 0, youAreOwed: 0 })
   const [loading, setLoading] = useState(false)
+  const lastFetchedBillsRef = useRef(0)
+  const lastFetchedBalancesRef = useRef(0)
 
   const fetchBills = useCallback(async (groupId) => {
     setLoading(true)
@@ -21,25 +23,75 @@ export function BillsProvider({ children }) {
     }
   }, [])
 
-  const fetchUserBills = useCallback(async (userId) => {
-    setLoading(true)
+  const fetchUserBills = useCallback(async (userId, force = false) => {
+    const now = Date.now()
+    if (!force && now - lastFetchedBillsRef.current < 4000) {
+      return
+    }
+
+    const showLoader = bills.length === 0
+    if (showLoader) setLoading(true)
     try {
       const { data } = await db.getBillsByUserId(userId)
       setBills(data || [])
+      lastFetchedBillsRef.current = now
     } finally {
-      setLoading(false)
+      if (showLoader) setLoading(false)
     }
-  }, [])
+  }, [bills.length])
 
   const fetchGroupBalances = useCallback(async (groupId) => {
     const { data } = await db.getGroupBalances(groupId)
     setGroupBalances(data || [])
   }, [])
 
-  const fetchUserBalances = useCallback(async (userId) => {
-    const { data } = await db.getUserBalances(userId)
-    if (data) setUserBalances(data)
+  const fetchUserBalances = useCallback(async (userId, force = false) => {
+    const now = Date.now()
+    if (!force && now - lastFetchedBalancesRef.current < 4000) {
+      return
+    }
+
+    try {
+      const { data } = await db.getUserBalances(userId)
+      if (data) {
+        setUserBalances(data)
+        lastFetchedBalancesRef.current = now
+      }
+    } catch (err) {
+      console.error(err)
+    }
   }, [])
+
+  // Reset context state when user logs out or switches accounts
+  useEffect(() => {
+    setBills([])
+    setGroupBalances([])
+    setUserBalances({ youOwe: 0, youAreOwed: 0 })
+    setLoading(false)
+    lastFetchedBillsRef.current = 0
+    lastFetchedBalancesRef.current = 0
+  }, [user?.id])
+
+  // Listen to Supabase Realtime events to sync database in real-time
+  useEffect(() => {
+    if (!user?.id) return
+
+    const channel = db.supabase
+      .channel(`bills-context-realtime-${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public' },
+        () => {
+          fetchUserBills(user.id, true)
+          fetchUserBalances(user.id, true)
+        }
+      )
+      .subscribe()
+
+    return () => {
+      db.supabase.removeChannel(channel)
+    }
+  }, [fetchUserBills, fetchUserBalances, user?.id])
 
   const addBill = useCallback(async (billData) => {
     const { data, error } = await db.createBillWithItems(billData)

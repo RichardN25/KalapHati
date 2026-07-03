@@ -97,7 +97,7 @@ export async function createUser({ username, pin }) {
     }
     
     // Rename existing dummy account to free up the clean username for the new registration
-    users[existingIndex].username = `${normalized} (Guest)`
+    users[existingIndex].username = `${normalized} (Dummy)`
     write(KEYS.USERS, users)
   }
 
@@ -197,7 +197,11 @@ export async function getGroupMembers(groupId) {
 
   const enriched = groupMembers.map((m) => {
     const user = users.find((u) => u.id === m.user_id)
-    return { ...m, username: user?.username || 'Unknown' }
+    return { 
+      ...m, 
+      username: user?.username || 'Unknown',
+      is_offline: !user?.pin,
+    }
   })
 
   return { data: enriched, error: null }

@@ -240,7 +240,7 @@ export default function BillsPage() {
       fetchUserBills(user.id)
       fetchUserBalances(user.id)
     }
-  }, [user, fetchUserBills, fetchUserBalances])
+  }, [user?.id, fetchUserBills, fetchUserBalances])
 
   // Listen to Supabase Realtime events to sync database in real-time
   useEffect(() => {
@@ -261,7 +261,7 @@ export default function BillsPage() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [fetchUserBills, fetchUserBalances, user])
+  }, [fetchUserBills, fetchUserBalances, user?.id])
 
   const totalExpenses = bills.reduce((sum, bill) => sum + bill.total_amount, 0)
 

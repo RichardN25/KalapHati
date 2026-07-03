@@ -87,7 +87,7 @@ export async function createUser({ username, pin }) {
     }
     
     // Rename existing dummy account to free up the clean username for the new registration
-    const tempUsername = `${normalized} (Guest)`
+    const tempUsername = `${normalized} (Dummy)`
     await supabase
       .from('be_users')
       .update({ username: tempUsername })
@@ -105,6 +105,28 @@ export async function createUser({ username, pin }) {
   const { data, error } = await supabase
     .from('be_users')
     .insert(newUser)
+    .select()
+    .single()
+
+  return { data, error }
+}
+
+export async function updateUserOnboardingStatus(userId, onboardingStatus) {
+  const { data, error } = await supabase
+    .from('be_users')
+    .update({ onboarding_status: onboardingStatus })
+    .eq('id', userId)
+    .select()
+    .single()
+
+  return { data, error }
+}
+
+export async function updateUserFavorites(userId, favorites) {
+  const { data, error } = await supabase
+    .from('be_users')
+    .update({ favorites })
+    .eq('id', userId)
     .select()
     .single()
 
@@ -207,7 +229,7 @@ export async function deleteGroup(id) {
 export async function getGroupMembers(groupId) {
   const { data: members, error } = await supabase
     .from('be_group_members')
-    .select('*, be_users(username)')
+    .select('*, be_users(username, pin)')
     .eq('group_id', groupId)
 
   if (error) return { data: [], error }
@@ -218,6 +240,7 @@ export async function getGroupMembers(groupId) {
     user_id: m.user_id,
     joined_at: m.joined_at,
     username: m.be_users?.username || 'Unknown',
+    is_offline: !m.be_users?.pin,
   }))
 
   return { data: enriched, error: null }

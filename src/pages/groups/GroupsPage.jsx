@@ -11,7 +11,7 @@ import OnboardingTour from '../../components/ui/OnboardingTour'
 
 
 export default function GroupsPage() {
-  const { user } = useAuth()
+  const { user, updateOnboardingStatus } = useAuth()
   const { groups, loading, fetchGroups, favorites } = useGroups()
   const { bills, userBalances, fetchUserBills, fetchUserBalances } = useBills()
   const navigate = useNavigate()
@@ -23,20 +23,20 @@ export default function GroupsPage() {
   useEffect(() => {
     if (!user?.id) return
 
-    const tourCompleted = localStorage.getItem(`kh_groups_tour_completed_${user.id}`)
+    const tourCompleted = user.onboarding_status?.groups_tour_completed
     if (!tourCompleted) {
       const timer = setTimeout(() => {
         setShowTour(true)
       }, 1000)
       return () => clearTimeout(timer)
     }
-  }, [user])
+  }, [user?.id, user?.onboarding_status?.groups_tour_completed])
 
   useEffect(() => {
-    if (user?.id) {
-      localStorage.setItem(`kh_groups_viewed_${user.id}`, 'true')
+    if (user?.id && !user.onboarding_status?.groups_viewed) {
+      updateOnboardingStatus('groups_viewed', true)
     }
-  }, [user])
+  }, [user?.id, user?.onboarding_status?.groups_viewed, updateOnboardingStatus])
 
   const tourSteps = [
     {
@@ -53,29 +53,7 @@ export default function GroupsPage() {
       fetchUserBills(user.id)
       fetchUserBalances(user.id)
     }
-  }, [fetchGroups, fetchUserBills, fetchUserBalances, user])
-
-  // Listen to Supabase Realtime events to sync database in real-time
-  useEffect(() => {
-    if (!user?.id) return
-
-    const channel = supabase
-      .channel(`groups-realtime-${user.id}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public' },
-        () => {
-          fetchGroups()
-          fetchUserBills(user.id)
-          fetchUserBalances(user.id)
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [fetchGroups, fetchUserBills, fetchUserBalances, user])
+  }, [fetchGroups, fetchUserBills, fetchUserBalances, user?.id])
 
   function handleGroupCreated(group) {
     navigate(`/groups/${group.id}`)
@@ -157,11 +135,11 @@ export default function GroupsPage() {
         <div className="grp-list-header">
           <div>
             <h3 className="db-section-title">My Groups</h3>
-            <p className="grp-list-subtitle">
+            {/* <p className="grp-list-subtitle">
               {groups.length === 0
                 ? 'No groups yet'
                 : `${groups.length} group${groups.length > 1 ? 's' : ''} linked to @${user?.username || 'you'}`}
-            </p>
+            </p> */}
           </div>
           <div className="flex items-center gap-3" id="tour-group-actions">
             <button onClick={() => setShowJoin(true)} className="db-btn-outline grp-new-btn flex items-center gap-1.5" style={{ background: '#fff' }}>
@@ -172,7 +150,7 @@ export default function GroupsPage() {
             <button onClick={() => setShowCreate(true)} className="db-btn-primary grp-new-btn flex items-center gap-1.5">
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>add</span>
               <span className="hidden sm:inline">Create Group</span>
-              <span className="inline sm:hidden">Create</span>
+              {/* <span className="inline sm:hidden">Create</span> */}
             </button>
           </div>
         </div>
@@ -222,13 +200,13 @@ export default function GroupsPage() {
           steps={tourSteps}
           onComplete={() => {
             if (user?.id) {
-              localStorage.setItem(`kh_groups_tour_completed_${user.id}`, 'true')
+              updateOnboardingStatus('groups_tour_completed', true)
             }
             setShowTour(false)
           }}
           onSkip={() => {
             if (user?.id) {
-              localStorage.setItem(`kh_groups_tour_completed_${user.id}`, 'true')
+              updateOnboardingStatus('groups_tour_completed', true)
             }
             setShowTour(false)
           }}
@@ -242,12 +220,12 @@ function getGroupUserBalance(groupId, bills, currentUserId) {
   if (!currentUserId) return 0
   const groupBills = bills.filter(b => b.group_id === groupId)
   let netBalance = 0
-  
+
   groupBills.forEach((bill) => {
     const payer = bill.paid_by
     const billItems = bill.items || []
     const settlements = bill.settlements || []
-    
+
     const shares = {}
     billItems.forEach((item) => {
       const splitCount = item.assigned_to?.length || 0
@@ -258,14 +236,14 @@ function getGroupUserBalance(groupId, bills, currentUserId) {
         })
       }
     })
-    
+
     Object.entries(shares).forEach(([debtor, amount]) => {
       if (debtor === payer) return
-      
+
       const isSettled = settlements.some(
         (s) => s.user_id === debtor && s.is_settled
       )
-      
+
       if (!isSettled) {
         if (debtor === currentUserId) {
           netBalance -= amount
@@ -276,7 +254,7 @@ function getGroupUserBalance(groupId, bills, currentUserId) {
       }
     })
   })
-  
+
   return netBalance
 }
 

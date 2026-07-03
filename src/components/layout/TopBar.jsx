@@ -47,12 +47,12 @@ export default function TopBar({ onMenuToggle }) {
 
   const trimmedQuery = searchQuery.trim().toLowerCase()
 
-  const filteredGroups = trimmedQuery === '' 
-    ? [] 
+  const filteredGroups = trimmedQuery === ''
+    ? []
     : groups.filter(g => g.name.toLowerCase().includes(trimmedQuery))
 
-  const filteredBills = trimmedQuery === '' 
-    ? [] 
+  const filteredBills = trimmedQuery === ''
+    ? []
     : bills.filter(b => b.title.toLowerCase().includes(trimmedQuery))
 
   const results = [
@@ -88,7 +88,7 @@ export default function TopBar({ onMenuToggle }) {
         <span className="material-symbols-outlined topbar-search__icon">search</span>
         <input
           type="text"
-          placeholder="Search groups or bills"
+          placeholder="Jollibee, Squad Group, etc."
           className="topbar-search__input"
           value={searchQuery}
           onChange={(e) => {

@@ -9,9 +9,13 @@ import QRCode from 'qrcode'
 import OnboardingTour from '../ui/OnboardingTour'
 
 
+function cleanUsername(name) {
+  if (!name) return ''
+  return name.replace(/\s*\((Guest|Dummy)\)\s*$/i, '')
+}
 
 export default function TransactionDetailModal({ isOpen, onClose, bill, members, onEdit, group }) {
-  const { user } = useAuth()
+  const { user, updateOnboardingStatus } = useAuth()
   const { removeBill, markSettled, markUnsettled } = useBills()
 
   // Optimistic local settlement state
@@ -31,7 +35,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
       return
     }
 
-    const tourCompleted = localStorage.getItem(`kh_tdm_tour_completed_${user.id}`)
+    const tourCompleted = user.onboarding_status?.tdm_tour_completed
     if (!tourCompleted) {
       const timer = setTimeout(() => {
         setShowTour(true)
@@ -414,7 +418,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
           const assignedNames = (item.assigned_to || [])
             .map(uid => {
               const m = members.find(mem => mem.user_id === uid)
-              return m ? m.username : ''
+              return m ? cleanUsername(m.username) : ''
             })
             .filter(Boolean)
 
@@ -480,8 +484,8 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
 
       // Payer details
       const currentUserMember = members.find(m => m.user_id === user?.id)
-      const currentUserUsername = currentUserMember ? currentUserMember.username : (user?.username || 'YOU')
-      const payerName = (bill.paid_by === user?.id ? currentUserUsername : bill.payer_name).toUpperCase()
+      const currentUserUsername = currentUserMember ? cleanUsername(currentUserMember.username) : (cleanUsername(user?.username) || 'YOU')
+      const payerName = cleanUsername(bill.paid_by === user?.id ? currentUserUsername : bill.payer_name).toUpperCase()
 
       ctx.font = '700 9px "Inter", "Segoe UI", sans-serif'
       ctx.fillStyle = '#939495'
@@ -525,7 +529,7 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
           // Draw member name
           ctx.textAlign = 'left'
           ctx.fillStyle = '#1b1c1c'
-          ctx.fillText(m.user.username, boxX + 16, rowY)
+          ctx.fillText(cleanUsername(m.user.username), boxX + 16, rowY)
 
           // Draw debt amount
           ctx.textAlign = 'right'
@@ -668,10 +672,10 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     fontSize: 10, fontWeight: 700, color: 'var(--color-on-primary)', flexShrink: 0,
                   }}>
-                    {getInitials(bill.payer_name)}
+                    {getInitials(cleanUsername(bill.payer_name))}
                   </div>
                   <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-on-surface)' }}>
-                    {bill.paid_by === user?.id ? 'You' : bill.payer_name}
+                    {bill.paid_by === user?.id ? 'You' : cleanUsername(bill.payer_name)}
                   </span>
                 </div>
               </div>
@@ -691,11 +695,37 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
                 const isSelf = b.user.user_id === user?.id
                 return (
                   <div key={b.user.user_id} className="tdm-member-row">
-                    <div className={`tdm-member-avatar ${isSelf ? 'tdm-member-avatar--self' : 'tdm-member-avatar--other'}`}>
-                      {getInitials(b.user.username)}
+                    <div 
+                      className={`tdm-member-avatar ${isSelf ? 'tdm-member-avatar--self' : 'tdm-member-avatar--other'}`}
+                      style={b.user.is_offline ? {
+                        backgroundColor: 'var(--color-surface-container-high)',
+                        color: 'var(--color-secondary)',
+                        border: '1px dashed var(--color-outline-variant)'
+                      } : {}}
+                    >
+                      {getInitials(cleanUsername(b.user.username))}
                     </div>
                     <div className="tdm-member-info">
-                      <p className="tdm-member-name">{isSelf ? 'You' : b.user.username}</p>
+                      <p className="tdm-member-name">
+                        {isSelf ? 'You' : cleanUsername(b.user.username)}
+                        {b.user.is_offline && (
+                          <span style={{
+                            fontSize: '9px',
+                            color: 'var(--color-secondary)',
+                            marginLeft: '6px',
+                            background: 'var(--color-surface-container-high)',
+                            padding: '2px 6px',
+                            borderRadius: '4px',
+                            fontWeight: 500,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '3px'
+                          }}>
+                            <span className="material-symbols-outlined" style={{ fontSize: '10px' }}>person_off</span>
+                            Dummy
+                          </span>
+                        )}
+                      </p>
                       <p className="tdm-member-role">
                         {b.isPayer
                           ? 'Paid full amount'
@@ -832,13 +862,13 @@ export default function TransactionDetailModal({ isOpen, onClose, bill, members,
           steps={tourSteps}
           onComplete={() => {
             if (user?.id) {
-              localStorage.setItem(`kh_tdm_tour_completed_${user.id}`, 'true')
+              updateOnboardingStatus('tdm_tour_completed', true)
             }
             setShowTour(false)
           }}
           onSkip={() => {
             if (user?.id) {
-              localStorage.setItem(`kh_tdm_tour_completed_${user.id}`, 'true')
+              updateOnboardingStatus('tdm_tour_completed', true)
             }
             setShowTour(false)
           }}

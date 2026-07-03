@@ -5,9 +5,13 @@ import { useBills } from '../../context/BillsContext'
 import { getInitials } from '../../lib/constants'
 import OnboardingTour from '../ui/OnboardingTour'
 
+function cleanUsername(name) {
+  if (!name) return ''
+  return name.replace(/\s*\((Guest|Dummy)\)\s*$/i, '')
+}
 
 export default function LogExpenseModal({ isOpen, onClose, group, members, billToEdit }) {
-  const { user } = useAuth()
+  const { user, updateOnboardingStatus } = useAuth()
   const { addBill, updateBill } = useBills()
 
   const [tab, setTab] = useState('equal') // 'equal' | 'custom'
@@ -23,7 +27,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
       return
     }
 
-    const tourCompleted = localStorage.getItem(`kh_lem_tour_completed_${user.id}`)
+    const tourCompleted = user.onboarding_status?.lem_tour_completed
     if (!tourCompleted) {
       const timer = setTimeout(() => {
         setShowTour(true)
@@ -38,7 +42,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
       return
     }
 
-    const customTourCompleted = localStorage.getItem(`kh_lem_custom_tour_completed_${user.id}`)
+    const customTourCompleted = user.onboarding_status?.lem_custom_tour_completed
     if (!customTourCompleted) {
       const timer = setTimeout(() => {
         setShowCustomTour(true)
@@ -398,10 +402,17 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
                             type="button"
                             onClick={() => toggleAssignee(item.id, m.user_id)}
                             className={`lem-chip ${isSelected ? 'lem-chip--on' : 'lem-chip--off'}`}
+                            style={m.is_offline ? { borderStyle: 'dashed', borderColor: 'var(--color-outline-variant)' } : {}}
                           >
-                            <span className="lem-chip-avatar">{getInitials(m.username)}</span>
+                            <span 
+                              className="lem-chip-avatar"
+                              style={m.is_offline && !isSelected ? { backgroundColor: 'var(--color-surface-container-highest)', color: 'var(--color-secondary)' } : {}}
+                            >
+                              {getInitials(cleanUsername(m.username))}
+                            </span>
                             <span className="lem-chip-name">
-                              {m.user_id === user?.id ? `${m.username} (you)` : m.username}
+                              {m.user_id === user?.id ? `${cleanUsername(m.username)} (you)` : cleanUsername(m.username)}
+                              {m.is_offline && <span style={{ fontSize: '9px', opacity: 0.65, marginLeft: '3px' }}>(Dummy)</span>}
                             </span>
                             <span className="material-symbols-outlined lem-chip-check">
                               {isSelected ? 'check' : 'add'}
@@ -449,7 +460,7 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
                 >
                   {members?.map(m => (
                     <option key={m.user_id} value={m.user_id}>
-                      {m.user_id === user?.id ? `Me (${m.username})` : m.username}
+                      {m.user_id === user?.id ? `Me (${cleanUsername(m.username)})` : `${cleanUsername(m.username)}${m.is_offline ? ' (Dummy)' : ''}`}
                     </option>
                   ))}
                 </select>
@@ -494,13 +505,13 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
           steps={tourSteps}
           onComplete={() => {
             if (user?.id) {
-              localStorage.setItem(`kh_lem_tour_completed_${user.id}`, 'true')
+              updateOnboardingStatus('lem_tour_completed', true)
             }
             setShowTour(false)
           }}
           onSkip={() => {
             if (user?.id) {
-              localStorage.setItem(`kh_lem_tour_completed_${user.id}`, 'true')
+              updateOnboardingStatus('lem_tour_completed', true)
             }
             setShowTour(false)
           }}
@@ -512,13 +523,13 @@ export default function LogExpenseModal({ isOpen, onClose, group, members, billT
           steps={customTourSteps}
           onComplete={() => {
             if (user?.id) {
-              localStorage.setItem(`kh_lem_custom_tour_completed_${user.id}`, 'true')
+              updateOnboardingStatus('lem_custom_tour_completed', true)
             }
             setShowCustomTour(false)
           }}
           onSkip={() => {
             if (user?.id) {
-              localStorage.setItem(`kh_lem_custom_tour_completed_${user.id}`, 'true')
+              updateOnboardingStatus('lem_custom_tour_completed', true)
             }
             setShowCustomTour(false)
           }}

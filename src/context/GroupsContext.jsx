@@ -1,51 +1,51 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
 import { useAuth } from './AuthContext'
 import * as db from '../lib/supabase'
 
 const GroupsContext = createContext(null)
 
 export function GroupsProvider({ children }) {
-  const { user } = useAuth()
+  const { user, updateFavorites } = useAuth()
   const [groups, setGroups] = useState([])
   const [loading, setLoading] = useState(false)
-  const [favorites, setFavorites] = useState([])
+  const lastFetchedRef = useRef(0)
 
-  // Load favorites from localStorage when user changes
-  useEffect(() => {
-    if (!user?.id) {
-      setFavorites([])
-      return
-    }
-    try {
-      const stored = localStorage.getItem(`kalaphati_favorites_${user.id}`)
-      setFavorites(stored ? JSON.parse(stored) : [])
-    } catch {
-      setFavorites([])
-    }
-  }, [user])
+  const favorites = user?.favorites || []
 
   const toggleFavorite = useCallback((groupId) => {
     if (!user?.id) return
-    setFavorites((prev) => {
-      const updated = prev.includes(groupId)
-        ? prev.filter((id) => id !== groupId)
-        : [...prev, groupId]
-      localStorage.setItem(`kalaphati_favorites_${user.id}`, JSON.stringify(updated))
-      return updated
-    })
-  }, [user])
+    const currentFavorites = user?.favorites || []
+    const updated = currentFavorites.includes(groupId)
+      ? currentFavorites.filter((id) => id !== groupId)
+      : [...currentFavorites, groupId]
+    updateFavorites(updated)
+  }, [user?.id, user?.favorites, updateFavorites])
 
   /** Load all groups the current user belongs to */
-  const fetchGroups = useCallback(async () => {
-    if (!user) return
-    setLoading(true)
+  const fetchGroups = useCallback(async (force = false) => {
+    if (!user?.id) return
+    const now = Date.now()
+    if (!force && now - lastFetchedRef.current < 4000) {
+      return
+    }
+
+    const showLoader = groups.length === 0
+    if (showLoader) setLoading(true)
     try {
       const { data } = await db.getGroupsByUserId(user.id)
       setGroups(data || [])
+      lastFetchedRef.current = now
     } finally {
-      setLoading(false)
+      if (showLoader) setLoading(false)
     }
-  }, [user])
+  }, [user?.id, groups.length])
+
+  // Reset context state when user logs out or switches accounts
+  useEffect(() => {
+    setGroups([])
+    setLoading(false)
+    lastFetchedRef.current = 0
+  }, [user?.id])
 
   // Listen to Supabase Realtime events to sync database in real-time
   useEffect(() => {
@@ -57,7 +57,7 @@ export function GroupsProvider({ children }) {
         'postgres_changes',
         { event: '*', schema: 'public' },
         () => {
-          fetchGroups()
+          fetchGroups(true)
         }
       )
       .subscribe()
@@ -65,11 +65,12 @@ export function GroupsProvider({ children }) {
     return () => {
       db.supabase.removeChannel(channel)
     }
-  }, [fetchGroups, user])
+  }, [fetchGroups, user?.id])
 
   /** Create a new group and auto-add the creator as a member */
   const createGroup = useCallback(
     async ({ name, icon, iconColor, pin }) => {
+      if (!user?.id) return
       const { data: group, error } = await db.createGroup({
         name,
         icon,
@@ -93,12 +94,13 @@ export function GroupsProvider({ children }) {
       setGroups((prev) => [...prev, group])
       return group
     },
-    [user]
+    [user?.id, user?.username]
   )
 
   /** Join an existing group via its 6-char invite code */
   const joinGroup = useCallback(
     async (code, pin = null) => {
+      if (!user?.id) return
       const { data: group, error } = await db.getGroupByCode(code)
       if (error || !group) throw new Error('Invalid group code. Please check and try again.')
 
@@ -132,12 +134,13 @@ export function GroupsProvider({ children }) {
       setGroups((prev) => [...prev, group])
       return group
     },
-    [user]
+    [user?.id, user?.username]
   )
 
   /** Remove the current user from a group */
   const leaveGroup = useCallback(
     async (groupId) => {
+      if (!user?.id) return
       // Log activity
       await db.logActivity({
         group_id: groupId,
@@ -149,7 +152,7 @@ export function GroupsProvider({ children }) {
       await db.removeGroupMember({ group_id: groupId, user_id: user.id })
       setGroups((prev) => prev.filter((g) => g.id !== groupId))
     },
-    [user]
+    [user?.id, user?.username]
   )
 
   /** Group owner removes another member */
@@ -171,7 +174,7 @@ export function GroupsProvider({ children }) {
       user_id: targetUserId,
     })
     if (error) throw new Error(error.message)
-  }, [user])
+  }, [user?.id, user?.username])
 
   /** Group owner deletes the entire group */
   const deleteGroup = useCallback(async (groupId) => {

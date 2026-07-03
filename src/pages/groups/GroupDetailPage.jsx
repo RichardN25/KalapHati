@@ -15,7 +15,10 @@ import ReceiptProgressModal from '../../components/ui/ReceiptProgressModal'
 import QRCode from 'qrcode'
 import OnboardingTour from '../../components/ui/OnboardingTour'
 
-
+export function cleanUsername(name) {
+  if (!name) return ''
+  return name.replace(/\s*\((Guest|Dummy)\)\s*$/i, '')
+}
 
 /**
  * GroupDetailPage — matches Stitch "group_details_full_width_activity_extended_nav" screen.
@@ -59,7 +62,7 @@ function getPaginationRange(currentPage, totalPages) {
 
 export default function GroupDetailPage() {
   const { groupId } = useParams()
-  const { user } = useAuth()
+  const { user, updateOnboardingStatus } = useAuth()
   const { groups, removeMember, deleteGroup, leaveGroup, favorites, toggleFavorite } = useGroups()
   const isFav = favorites?.includes(groupId)
   const { bills, groupBalances, fetchBills, fetchGroupBalances } = useBills()
@@ -97,25 +100,25 @@ export default function GroupDetailPage() {
   useEffect(() => {
     if (loading || !group || !user?.id) return
 
-    const tourCompleted = localStorage.getItem(`kh_gdp_members_tour_completed_${user.id}`)
+    const tourCompleted = user.onboarding_status?.gdp_members_tour_completed
     if (!tourCompleted) {
       const timer = setTimeout(() => {
         setShowMembersTour(true)
       }, 1000)
       return () => clearTimeout(timer)
     }
-  }, [loading, group, user])
+  }, [loading, group, user?.id, user?.onboarding_status?.gdp_members_tour_completed])
 
   // 2. Receipt / Transaction Tour - triggers once there are transactions, and members tour is completed/not showing
   useEffect(() => {
     if (loading || !group || !user?.id || showMembersTour) return
 
     // Ensure the first tour is completed before showing receipt tour
-    const membersTourCompleted = localStorage.getItem(`kh_gdp_members_tour_completed_${user.id}`)
+    const membersTourCompleted = user.onboarding_status?.gdp_members_tour_completed
     if (!membersTourCompleted) return
 
     if (bills && bills.length > 0) {
-      const tourCompleted = localStorage.getItem(`kh_gdp_receipt_tour_completed_${user.id}`)
+      const tourCompleted = user.onboarding_status?.gdp_receipt_tour_completed
       if (!tourCompleted) {
         const timer = setTimeout(() => {
           setShowReceiptTour(true)
@@ -123,7 +126,7 @@ export default function GroupDetailPage() {
         return () => clearTimeout(timer)
       }
     }
-  }, [loading, group, user, bills, showMembersTour])
+  }, [loading, group, user?.id, bills, showMembersTour, user?.onboarding_status?.gdp_receipt_tour_completed, user?.onboarding_status?.gdp_members_tour_completed])
 
   const membersTourSteps = [
     {
@@ -206,7 +209,7 @@ export default function GroupDetailPage() {
     } finally {
       if (showLoadingSpinner) setLoading(false)
     }
-  }, [groupId, navigate, fetchBills, fetchGroupBalances, user])
+  }, [groupId, navigate, fetchBills, fetchGroupBalances, user?.id])
 
   // Load group + members on mount/groupId change
   useEffect(() => {
@@ -850,14 +853,16 @@ export default function GroupDetailPage() {
                 <div
                   key={m.user_id}
                   style={{
-                    width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'var(--color-primary-container)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--color-background)',
+                    width: '32px', height: '32px', borderRadius: '50%',
+                    backgroundColor: m.is_offline ? 'var(--color-surface-container-high)' : 'var(--color-primary-container)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    border: m.is_offline ? '2px dashed var(--color-outline-variant)' : '2px solid var(--color-background)',
                     marginLeft: i === 0 ? '0' : '-8px', position: 'relative', zIndex: 10 - i
                   }}
-                  title={m.username}
+                  title={`${cleanUsername(m.username)}${m.is_offline ? ' (Dummy)' : ''}`}
                 >
-                  <span style={{ color: 'var(--color-on-primary)', fontSize: '11px', fontWeight: 600 }}>
-                    {getInitials(m.username)}
+                  <span style={{ color: m.is_offline ? 'var(--color-secondary)' : 'var(--color-on-primary)', fontSize: '11px', fontWeight: 600 }}>
+                    {getInitials(cleanUsername(m.username))}
                   </span>
                 </div>
               ))}
@@ -1064,18 +1069,36 @@ export default function GroupDetailPage() {
                       }}>
                         touch_app
                       </span>
-                      <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'var(--color-primary-container)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <span style={{ color: 'var(--color-on-primary)', fontWeight: 600, fontSize: '16px' }}>
-                          {getInitials(member.username)}
+                      <div style={{
+                        width: '48px',
+                        height: '48px',
+                        borderRadius: '50%',
+                        backgroundColor: member.is_offline ? 'var(--color-surface-container-high)' : 'var(--color-primary-container)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        border: member.is_offline ? '1px dashed var(--color-outline-variant)' : 'none'
+                      }}>
+                        <span style={{
+                          color: member.is_offline ? 'var(--color-secondary)' : 'var(--color-on-primary)',
+                          fontWeight: 600,
+                          fontSize: '16px'
+                        }}>
+                          {getInitials(cleanUsername(member.username))}
                         </span>
                       </div>
                       <div style={{ textAlign: 'center' }}>
                         <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-on-surface)', display: 'block' }}>
-                          {member.username}
+                          {cleanUsername(member.username)}
                         </span>
-                        {isCurrentUser && (
+                        {isCurrentUser ? (
                           <span style={{ fontSize: '11px', color: 'var(--color-secondary)' }}>(You)</span>
-                        )}
+                        ) : member.is_offline ? (
+                          <span style={{ fontSize: '11px', color: 'var(--color-secondary)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                            <span className="material-symbols-outlined" style={{ fontSize: '11px' }}>person_off</span>
+                            Dummy
+                          </span>
+                        ) : null}
                       </div>
                     </button>
                   )
@@ -1086,7 +1109,7 @@ export default function GroupDetailPage() {
               {selectedMemberId && (
                 <div style={{ borderTop: '1px solid var(--color-surface-container)', paddingTop: '20px' }}>
                   <h4 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-on-background)', marginBottom: '16px' }}>
-                    Owed to {members.find(m => m.user_id === selectedMemberId)?.username}
+                    Owed to {cleanUsername(members.find(m => m.user_id === selectedMemberId)?.username)}
                   </h4>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '300px', overflowY: 'auto', paddingRight: '8px' }}>
                     {(() => {
@@ -1099,13 +1122,26 @@ export default function GroupDetailPage() {
                         return (
                           <div key={debt.from} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', background: 'var(--color-surface-container-lowest)', border: '1px solid var(--color-surface-container)', borderRadius: '8px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                              <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'var(--color-surface-container-high)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              <div style={{
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '50%',
+                                backgroundColor: 'var(--color-surface-container-high)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                border: debtor?.is_offline ? '1px dashed var(--color-outline-variant)' : 'none'
+                              }}>
                                 <span style={{ color: 'var(--color-on-surface)', fontWeight: 600, fontSize: '12px' }}>
-                                  {getInitials(debtor?.username || '?')}
+                                  {getInitials(cleanUsername(debtor?.username) || '?')}
                                 </span>
                               </div>
-                              <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-on-surface)' }}>
-                                {debtor?.username || 'Unknown'} owes
+                              <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-on-surface)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                {cleanUsername(debtor?.username) || 'Unknown'}
+                                {debtor?.is_offline && (
+                                  <span style={{ fontSize: '10px', color: 'var(--color-secondary)', display: 'inline-flex', alignItems: 'center', gap: '2px', background: 'var(--color-surface-container)', padding: '1px 4px', borderRadius: '3px' }}>Dummy</span>
+                                )}
+                                owes
                               </span>
                             </div>
                             <span style={{ fontSize: '15px', color: 'var(--color-primary-container)', fontWeight: 600 }}>
@@ -1292,7 +1328,7 @@ export default function GroupDetailPage() {
       />
 
       {/* Add Person Modal */}
-      <Modal isOpen={showAddPerson} onClose={() => setShowAddPerson(false)} title="Add Person" size="sm">
+      <Modal isOpen={showAddPerson} onClose={() => setShowAddPerson(false)} title="Add Dummy Person" size="sm">
         <form onSubmit={handleAddPerson} className="modal-content" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <label style={{ fontSize: '13px', fontWeight: 500, color: 'var(--color-on-surface)' }}>Person Name</label>
@@ -1318,7 +1354,7 @@ export default function GroupDetailPage() {
       <Modal isOpen={showRemoveConfirm} onClose={() => setShowRemoveConfirm(false)} title="Remove Person" size="sm">
         <div className="modal-content" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <p style={{ fontSize: '14px', color: 'var(--color-on-surface)', lineHeight: '1.5', paddingTop: '12px' }}>
-            Are you sure you want to remove <strong>{members.find(m => m.user_id === selectedMemberId)?.username}</strong> from this group? This action cannot be undone.
+            Are you sure you want to remove <strong>{cleanUsername(members.find(m => m.user_id === selectedMemberId)?.username)}</strong> from this group? This action cannot be undone.
           </p>
           <div className="modal-actions" style={{ justifyContent: 'flex-end', marginTop: '0px' }}>
             <button
@@ -1496,13 +1532,13 @@ export default function GroupDetailPage() {
           steps={membersTourSteps}
           onComplete={() => {
             if (user?.id) {
-              localStorage.setItem(`kh_gdp_members_tour_completed_${user.id}`, 'true')
+              updateOnboardingStatus('gdp_members_tour_completed', true)
             }
             setShowMembersTour(false)
           }}
           onSkip={() => {
             if (user?.id) {
-              localStorage.setItem(`kh_gdp_members_tour_completed_${user.id}`, 'true')
+              updateOnboardingStatus('gdp_members_tour_completed', true)
             }
             setShowMembersTour(false)
           }}
@@ -1514,13 +1550,13 @@ export default function GroupDetailPage() {
           steps={receiptTourSteps}
           onComplete={() => {
             if (user?.id) {
-              localStorage.setItem(`kh_gdp_receipt_tour_completed_${user.id}`, 'true')
+              updateOnboardingStatus('gdp_receipt_tour_completed', true)
             }
             setShowReceiptTour(false)
           }}
           onSkip={() => {
             if (user?.id) {
-              localStorage.setItem(`kh_gdp_receipt_tour_completed_${user.id}`, 'true')
+              updateOnboardingStatus('gdp_receipt_tour_completed', true)
             }
             setShowReceiptTour(false)
           }}

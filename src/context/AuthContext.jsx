@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
-import { getUserByUsername, getUserById, createUser } from '../lib/supabase'
+import { getUserByUsername, getUserById, createUser, updateUserOnboardingStatus, updateUserFavorites } from '../lib/supabase'
 import { getSession, setSession, clearSession, generateSessionToken } from '../lib/storage'
 
 const AuthContext = createContext(null)
@@ -24,7 +24,12 @@ export function AuthProvider({ children }) {
         clearSession()
         setUser(null)
       } else {
-        setUser({ id: data.id, username: data.username })
+        setUser({
+          id: data.id,
+          username: data.username,
+          onboarding_status: data.onboarding_status || {},
+          favorites: data.favorites || []
+        })
       }
     } catch {
       clearSession()
@@ -51,7 +56,12 @@ export function AuthProvider({ children }) {
     const token = generateSessionToken()
     const session = { sessionToken: token, username: data.username, userId: data.id }
     setSession(session)
-    setUser({ id: data.id, username: data.username })
+    setUser({
+      id: data.id,
+      username: data.username,
+      onboarding_status: data.onboarding_status || {},
+      favorites: data.favorites || []
+    })
     return data
   }, [])
 
@@ -64,7 +74,12 @@ export function AuthProvider({ children }) {
     const token = generateSessionToken()
     const session = { sessionToken: token, username: data.username, userId: data.id }
     setSession(session)
-    setUser({ id: data.id, username: data.username })
+    setUser({
+      id: data.id,
+      username: data.username,
+      onboarding_status: data.onboarding_status || {},
+      favorites: data.favorites || []
+    })
     return data
   }, [])
 
@@ -73,9 +88,47 @@ export function AuthProvider({ children }) {
     setUser(null)
   }, [])
 
+  const updateOnboardingStatus = useCallback(async (key, value) => {
+    if (!user?.id) return
+
+    const newStatus = { ...user.onboarding_status, [key]: value }
+
+    // Optimistically update React state
+    setUser((prev) => prev ? { ...prev, onboarding_status: newStatus } : null)
+
+    try {
+      await updateUserOnboardingStatus(user.id, newStatus)
+    } catch (err) {
+      console.error('[AuthContext] Failed to update onboarding status in DB:', err)
+    }
+  }, [user])
+
+  const updateFavorites = useCallback(async (newFavorites) => {
+    if (!user?.id) return
+
+    // Optimistically update React state
+    setUser((prev) => prev ? { ...prev, favorites: newFavorites } : null)
+
+    try {
+      await updateUserFavorites(user.id, newFavorites)
+    } catch (err) {
+      console.error('[AuthContext] Failed to update favorites in DB:', err)
+    }
+  }, [user])
+
   return (
     <AuthContext.Provider
-      value={{ user, loading, checkUsername, register, login, logout, isAuthenticated: !!user }}
+      value={{
+        user,
+        loading,
+        checkUsername,
+        register,
+        login,
+        logout,
+        updateOnboardingStatus,
+        updateFavorites,
+        isAuthenticated: !!user
+      }}
     >
       {children}
     </AuthContext.Provider>

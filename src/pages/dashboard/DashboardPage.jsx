@@ -11,7 +11,7 @@ import OnboardingTour from '../../components/ui/OnboardingTour'
 
 
 export default function DashboardPage() {
-  const { user } = useAuth()
+  const { user, updateOnboardingStatus } = useAuth()
   const { groups, loading: groupsLoading, fetchGroups, joinGroup, favorites } = useGroups()
   const { bills, userBalances, fetchUserBills, fetchUserBalances } = useBills()
   const navigate = useNavigate()
@@ -23,14 +23,14 @@ export default function DashboardPage() {
   useEffect(() => {
     if (groupsLoading || !user?.id) return
 
-    const groupsViewed = localStorage.getItem(`kh_groups_viewed_${user.id}`)
+    const groupsViewed = user.onboarding_status?.groups_viewed
     if (!groupsViewed) {
       const timer = setTimeout(() => {
         setShowNavTour(true)
       }, 1000)
       return () => clearTimeout(timer)
     }
-  }, [groupsLoading, user])
+  }, [groupsLoading, user?.id, user?.onboarding_status?.groups_viewed])
 
   const isMobileOrTablet = window.innerWidth < 1024
   const navTourSteps = [
@@ -69,29 +69,7 @@ export default function DashboardPage() {
       fetchUserBills(user.id)
       fetchUserBalances(user.id)
     }
-  }, [fetchGroups, fetchUserBills, fetchUserBalances, user])
-
-  // Listen to Supabase Realtime events to sync database in real-time
-  useEffect(() => {
-    if (!user?.id) return
-
-    const channel = supabase
-      .channel(`dashboard-realtime-${user.id}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public' },
-        () => {
-          fetchGroups()
-          fetchUserBills(user.id)
-          fetchUserBalances(user.id)
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [fetchGroups, fetchUserBills, fetchUserBalances, user])
+  }, [fetchGroups, fetchUserBills, fetchUserBalances, user?.id])
 
   const totalExpenses = bills.reduce((sum, bill) => sum + bill.total_amount, 0)
   const netBalance = userBalances.youAreOwed - userBalances.youOwe
@@ -224,6 +202,30 @@ export default function DashboardPage() {
             <div className="db-loading">
               <div className="db-spinner" />
             </div>
+          ) : favGroups.length === 0 ? (
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '24px 16px 40px',
+              textAlign: 'center',
+              minHeight: '180px',
+              gap: '12px',
+              boxSizing: 'border-box'
+            }}>
+              <span className="material-symbols-outlined" style={{ fontSize: '32px', color: 'var(--color-secondary)' }}>
+                favorite
+              </span>
+              <div>
+                <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-on-surface)', margin: 0 }}>
+                  No Favorite Groups Yet
+                </p>
+                <p style={{ fontSize: '12px', color: 'var(--color-secondary)', margin: '4px 0 0', maxWidth: '240px', lineHeight: '1.4' }}>
+                  Tap the favorite button on any group's page to pin it here for quick access.
+                </p>
+              </div>
+            </div>
           ) : (
             <div className="db-group-list">
               {displayedFavGroups.map((group) => (
@@ -252,60 +254,6 @@ export default function DashboardPage() {
                   <span className="material-symbols-outlined db-group-chevron">chevron_right</span>
                 </button>
               ))}
-
-              {/* Render placeholders if less than 3 */}
-              {Array.from({ length: missingFavCount }).map((_, i) => {
-                const isFirst = i === 0 && displayedFavGroups.length === 0
-                return (
-                  <div
-                    key={`fav-placeholder-${i}`}
-                    className="db-group-item placeholder"
-                    style={{
-                      opacity: 0.35,
-                      cursor: 'default',
-                      pointerEvents: 'none',
-                      borderTop: i === 0 && displayedFavGroups.length === 0 ? 'none' : '1px solid var(--color-surface-container)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '14px',
-                      width: '100%',
-                      boxSizing: 'border-box'
-                    }}
-                  >
-                    <div
-                      className="db-group-avatar"
-                      style={{
-                        backgroundColor: 'var(--color-surface-container)',
-                        border: '1px dashed var(--color-outline-variant)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >
-                      <span className="material-symbols-outlined" style={{ color: 'var(--color-secondary)', fontSize: '20px' }}>
-                        favorite_border
-                      </span>
-                    </div>
-                    <div className="db-group-info" style={{ flex: 1 }}>
-                      {isFirst ? (
-                        <>
-                          <p className="db-group-name" style={{ color: 'var(--color-secondary)', fontSize: '13px', fontWeight: 500, margin: 0 }}>
-                            No favorite groups yet
-                          </p>
-                          <p className="db-group-bills" style={{ fontSize: '11px', color: 'var(--color-secondary)', margin: '2px 0 0' }}>
-                            Mark a group as favorite to see it here
-                          </p>
-                        </>
-                      ) : (
-                        <>
-                          <div style={{ width: '80px', height: '12px', backgroundColor: 'var(--color-surface-container)', borderRadius: '4px', marginBottom: '6px' }} />
-                          <div style={{ width: '40px', height: '10px', backgroundColor: 'var(--color-surface-container)', borderRadius: '4px' }} />
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
             </div>
           )}
         </div>
@@ -319,106 +267,70 @@ export default function DashboardPage() {
             )}
           </div>
 
-          <div className="db-activity-list">
-            {displayedBills.map((bill) => {
-              const dateStr = new Date(bill.created_at).toLocaleDateString('en-US', {
-                month: 'short',
-                day: 'numeric',
-              })
-              return (
-                <div
-                  key={bill.id}
-                  onClick={() => navigate(`/groups/${bill.group_id}`)}
-                  className="db-activity-item"
-                >
-                  <div className="db-activity-left">
-                    <div className="db-activity-icon-wrap">
-                      <span className="material-symbols-outlined db-activity-icon">receipt_long</span>
+          {groupsLoading ? (
+            <div className="db-loading">
+              <div className="db-spinner" />
+            </div>
+          ) : bills.length === 0 ? (
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '24px 16px 40px',
+              textAlign: 'center',
+              minHeight: '180px',
+              gap: '12px',
+              boxSizing: 'border-box'
+            }}>
+              <span className="material-symbols-outlined" style={{ fontSize: '32px', color: 'var(--color-secondary)' }}>
+                receipt_long
+              </span>
+              <div>
+                <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-on-surface)', margin: 0 }}>
+                  No Recent Expenses
+                </p>
+                <p style={{ fontSize: '12px', color: 'var(--color-secondary)', margin: '4px 0 0', maxWidth: '240px', lineHeight: '1.4' }}>
+                  Create or join a group and log a transaction to start tracking splits.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="db-activity-list">
+              {displayedBills.map((bill) => {
+                const dateStr = new Date(bill.created_at).toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                })
+                return (
+                  <div
+                    key={bill.id}
+                    onClick={() => navigate(`/groups/${bill.group_id}`)}
+                    className="db-activity-item"
+                  >
+                    <div className="db-activity-left">
+                      <div className="db-activity-icon-wrap">
+                        <span className="material-symbols-outlined db-activity-icon">receipt_long</span>
+                      </div>
+                      <div>
+                        <h4 className="db-activity-title">{bill.title}</h4>
+                        <p className="db-activity-meta">{dateStr} · {bill.group_name}</p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="db-activity-title">{bill.title}</h4>
-                      <p className="db-activity-meta">{dateStr} · {bill.group_name}</p>
-                    </div>
-                  </div>
-                  <div className="db-activity-right-wrap">
-                    <div className="db-activity-right">
-                      <span className="db-activity-amount">{formatPHP(bill.total_amount)}</span>
-                      <span className="db-activity-payer">
-                        Paid by {bill.paid_by === user?.id ? 'You' : bill.payer_name}
-                      </span>
-                    </div>
-                    <span className="material-symbols-outlined db-activity-chevron">chevron_right</span>
-                  </div>
-                </div>
-              )
-            })}
-
-            {/* Render placeholders if less than 3 */}
-            {Array.from({ length: missingBillsCount }).map((_, i) => {
-              const isFirst = i === 0 && displayedBills.length === 0
-              return (
-                <div
-                  key={`bill-placeholder-${i}`}
-                  className="db-activity-item placeholder"
-                  style={{
-                    opacity: 0.35,
-                    cursor: 'default',
-                    pointerEvents: 'none',
-                    borderTop: i === 0 && displayedBills.length === 0 ? 'none' : '1px solid var(--color-surface-container)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    width: '100%',
-                    boxSizing: 'border-box'
-                  }}
-                >
-                  <div className="db-activity-left" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    <div
-                      className="db-activity-icon-wrap"
-                      style={{
-                        backgroundColor: 'var(--color-surface-container)',
-                        border: '1px dashed var(--color-outline-variant)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >
-                      <span className="material-symbols-outlined" style={{ color: 'var(--color-secondary)', fontSize: '20px' }}>
-                        receipt_long
-                      </span>
-                    </div>
-                    <div>
-                      {isFirst ? (
-                        <>
-                          <h4 className="db-activity-title" style={{ color: 'var(--color-secondary)', fontSize: '13px', fontWeight: 500, margin: 0 }}>
-                            No recent activity
-                          </h4>
-                          <p className="db-activity-meta" style={{ fontSize: '11px', color: 'var(--color-secondary)', margin: '2px 0 0', textTransform: 'none', letterSpacing: 'normal' }}>
-                            Your group expenses will appear here
-                          </p>
-                        </>
-                      ) : (
-                        <>
-                          <div style={{ width: '100px', height: '12px', backgroundColor: 'var(--color-surface-container)', borderRadius: '4px', marginBottom: '6px' }} />
-                          <div style={{ width: '60px', height: '10px', backgroundColor: 'var(--color-surface-container)', borderRadius: '4px' }} />
-                        </>
-                      )}
+                    <div className="db-activity-right-wrap">
+                      <div className="db-activity-right">
+                        <span className="db-activity-amount">{formatPHP(bill.total_amount)}</span>
+                        <span className="db-activity-payer">
+                          Paid by {bill.paid_by === user?.id ? 'You' : bill.payer_name}
+                        </span>
+                      </div>
+                      <span className="material-symbols-outlined db-activity-chevron">chevron_right</span>
                     </div>
                   </div>
-                  <div className="db-activity-right-wrap" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div className="db-activity-right" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                      {!isFirst && (
-                        <>
-                          <div style={{ width: '50px', height: '12px', backgroundColor: 'var(--color-surface-container)', borderRadius: '4px', marginBottom: '6px' }} />
-                          <div style={{ width: '40px', height: '10px', backgroundColor: 'var(--color-surface-container)', borderRadius: '4px' }} />
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+                )
+              })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -438,13 +350,13 @@ export default function DashboardPage() {
           steps={navTourSteps}
           onComplete={() => {
             if (user?.id) {
-              localStorage.setItem(`kh_groups_viewed_${user.id}`, 'true')
+              updateOnboardingStatus('groups_viewed', true)
             }
             setShowNavTour(false)
           }}
           onSkip={() => {
             if (user?.id) {
-              localStorage.setItem(`kh_groups_viewed_${user.id}`, 'true')
+              updateOnboardingStatus('groups_viewed', true)
             }
             setShowNavTour(false)
           }}
