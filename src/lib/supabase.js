@@ -690,3 +690,80 @@ export async function getActivityLogs(groupId) {
   return { data: enriched, error: null }
 }
 
+// ============================================================
+// AI SCAN RATE LIMITING (DATABASE PERSISTED)
+// ============================================================
+
+const AI_MIN_COOLDOWN_MS = 6000 // 6 seconds cooldown between scans
+const AI_WINDOW_MS = 10 * 60 * 1000 // 10 minutes window
+const AI_MAX_SCANS_PER_WINDOW = 5 // Max 5 scans per 10 minutes
+
+export async function checkDbAiRateLimit(userId) {
+  if (!userId) return { allowed: true }
+
+  try {
+    const tenMinsAgo = new Date(Date.now() - AI_WINDOW_MS).toISOString()
+
+    const { data: logs, error } = await supabase
+      .from('be_activity_logs')
+      .select('created_at')
+      .eq('user_id', userId)
+      .eq('action_type', 'ai_scan')
+      .gte('created_at', tenMinsAgo)
+      .order('created_at', { ascending: true })
+
+    if (error || !logs) {
+      return { allowed: true }
+    }
+
+    const now = Date.now()
+
+    // 1. Check minimum 6 second cooldown from most recent scan
+    if (logs.length > 0) {
+      const mostRecentTime = new Date(logs[logs.length - 1].created_at).getTime()
+      const timeSinceLast = now - mostRecentTime
+      if (timeSinceLast < AI_MIN_COOLDOWN_MS) {
+        const secondsLeft = Math.ceil((AI_MIN_COOLDOWN_MS - timeSinceLast) / 1000)
+        return {
+          allowed: false,
+          error: `Please wait ${secondsLeft} second${secondsLeft > 1 ? 's' : ''} before scanning another receipt.`
+        }
+      }
+    }
+
+    // 2. Check maximum scans per 10-minute window
+    if (logs.length >= AI_MAX_SCANS_PER_WINDOW) {
+      const oldestInWindow = new Date(logs[0].created_at).getTime()
+      const minutesLeft = Math.ceil((AI_WINDOW_MS - (now - oldestInWindow)) / 60000)
+      return {
+        allowed: false,
+        error: `AI scan limit reached (${AI_MAX_SCANS_PER_WINDOW} scans per 10 mins). Please wait ${minutesLeft} minute${minutesLeft > 1 ? 's' : ''} before trying again.`
+      }
+    }
+
+    return { allowed: true }
+  } catch (err) {
+    return { allowed: true }
+  }
+}
+
+export async function recordDbAiScan(userId, groupId = null) {
+  if (!userId) return
+
+  try {
+    await supabase
+      .from('be_activity_logs')
+      .insert({
+        id: uid('act_'),
+        group_id: groupId || null,
+        user_id: userId,
+        action_type: 'ai_scan',
+        description: 'Scanned physical receipt with Gemini AI',
+        created_at: new Date().toISOString()
+      })
+  } catch (err) {
+    console.error('Failed to record DB AI scan:', err)
+  }
+}
+
+

@@ -4,13 +4,14 @@ import { useAuth } from '../../context/AuthContext'
 import { useBills } from '../../context/BillsContext'
 import { getInitials } from '../../lib/constants'
 import OnboardingTour from '../ui/OnboardingTour'
+import ReceiptScannerModal from './ReceiptScannerModal'
 
 function cleanUsername(name) {
   if (!name) return ''
   return name.replace(/\s*\((Guest|Dummy)\)\s*$/i, '')
 }
 
-export default function LogExpenseModal({ isOpen, onClose, onCancel, group, members, billToEdit, skipBackdrop, animationType }) {
+export default function LogExpenseModal({ isOpen, onClose, onCancel, group, members, billToEdit, prefilledReceipt, skipBackdrop, animationType }) {
   const { user, updateOnboardingStatus } = useAuth()
   const { addBill, updateBill } = useBills()
 
@@ -20,6 +21,8 @@ export default function LogExpenseModal({ isOpen, onClose, onCancel, group, memb
   const [payerId, setPayerId] = useState(user?.id || '')
   const [showTour, setShowTour] = useState(false)
   const [showCustomTour, setShowCustomTour] = useState(false)
+  const [showScanner, setShowScanner] = useState(false)
+  const [aiNotice, setAiNotice] = useState('')
 
   useEffect(() => {
     if (!isOpen || !user?.id) {
@@ -135,6 +138,32 @@ export default function LogExpenseModal({ isOpen, onClose, onCancel, group, memb
       setServiceCharge('')
     }
   }, [billToEdit, isOpen, memberIds, user?.id])
+
+  function applyScannedData(receiptData) {
+    if (!receiptData) return
+    if (receiptData.merchant) setTitle(receiptData.merchant)
+    if (receiptData.items && receiptData.items.length > 0) {
+      setItems(
+        receiptData.items.map((item, idx) => ({
+          id: Date.now().toString() + '_' + idx,
+          name: item.name,
+          price: item.price.toString(),
+          assigned_to: memberIds
+        }))
+      )
+    }
+    if (receiptData.serviceCharge !== undefined) {
+      setServiceCharge(receiptData.serviceCharge > 0 ? receiptData.serviceCharge.toString() : '')
+    }
+    setAiNotice('Receipt items auto-filled with Gemini AI! ✨')
+    setTimeout(() => setAiNotice(''), 4500)
+  }
+
+  useEffect(() => {
+    if (prefilledReceipt && isOpen) {
+      applyScannedData(prefilledReceipt)
+    }
+  }, [prefilledReceipt, isOpen])
 
   const totalAmount = useMemo(() => {
     const itemsTotal = items.reduce((sum, item) => sum + (parseFloat(item.price) || 0), 0)
@@ -342,6 +371,14 @@ export default function LogExpenseModal({ isOpen, onClose, onCancel, group, memb
             <div className="lem-error">
               <span className="material-symbols-outlined">error</span>
               <p>{error}</p>
+            </div>
+          )}
+
+          {/* AI Success Banner */}
+          {aiNotice && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#dcfce7', color: '#166534', padding: '10px 14px', borderRadius: '12px', marginBottom: '8px', fontSize: '13px', fontWeight: 600 }}>
+              <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>auto_awesome</span>
+              <span>{aiNotice}</span>
             </div>
           )}
 
@@ -604,6 +641,12 @@ export default function LogExpenseModal({ isOpen, onClose, onCancel, group, memb
           }}
         />
       )}
+
+      <ReceiptScannerModal
+        isOpen={showScanner}
+        onClose={() => setShowScanner(false)}
+        onApplyReceipt={applyScannedData}
+      />
     </div>
   )
 

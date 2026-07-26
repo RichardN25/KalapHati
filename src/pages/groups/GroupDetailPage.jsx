@@ -10,6 +10,7 @@ import ActivityLogModal from '../../components/groups/ActivityLogModal'
 import { useBills } from '../../context/BillsContext'
 import LogExpenseModal from '../../components/bills/LogExpenseModal'
 import TransactionDetailModal from '../../components/bills/TransactionDetailModal'
+import ReceiptScannerModal from '../../components/bills/ReceiptScannerModal'
 import Modal from '../../components/ui/Modal'
 import ReceiptProgressModal from '../../components/ui/ReceiptProgressModal'
 import QRCode from 'qrcode'
@@ -74,6 +75,8 @@ export default function GroupDetailPage() {
   const [showShare, setShowShare] = useState(false)
   const [removingId, setRemovingId] = useState(null)
   const [showLogExpense, setShowLogExpense] = useState(false)
+  const [showGroupScanner, setShowGroupScanner] = useState(false)
+  const [prefilledReceiptData, setPrefilledReceiptData] = useState(null)
   const [selectedBill, setSelectedBill] = useState(null)
   const [billToEdit, setBillToEdit] = useState(null)
   const [isSwitchingModal, setIsSwitchingModal] = useState(false)
@@ -1176,18 +1179,30 @@ export default function GroupDetailPage() {
         <div className="db-card bll-list-card" style={{ padding: 0, overflow: 'hidden' }}>
           <div className="bll-list-header">
             <h3 className="db-section-title" style={{ margin: 0 }}>Recent Expenses</h3>
-            <button
-              onClick={() => {
-                setBillToEdit(null)
-                setShowLogExpense(true)
-              }}
-              className="db-btn-primary flex items-center justify-center p-2 sm:px-4 gap-2"
-              title="Log Expense"
-              id="tour-gdp-log-expense-btn"
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>add</span>
-              <span className="hidden sm:inline">Log Expense</span>
-            </button>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                onClick={() => setShowGroupScanner(true)}
+                className="db-btn-outline flex items-center justify-center p-2 sm:px-3 gap-2"
+                style={{ borderColor: 'var(--color-primary-container)', color: 'var(--color-primary-container)', background: 'rgba(255, 95, 0, 0.05)' }}
+                title="Scan Receipt with AI"
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>auto_awesome</span>
+                <span className="hidden sm:inline">Scan Receipt</span>
+              </button>
+              <button
+                onClick={() => {
+                  setBillToEdit(null)
+                  setPrefilledReceiptData(null)
+                  setShowLogExpense(true)
+                }}
+                className="db-btn-primary flex items-center justify-center p-2 sm:px-4 gap-2"
+                title="Log Expense"
+                id="tour-gdp-log-expense-btn"
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>add</span>
+                <span className="hidden sm:inline">Log Expense</span>
+              </button>
+            </div>
           </div>
 
           {!sortedBills || sortedBills.length === 0 ? (
@@ -1338,8 +1353,18 @@ export default function GroupDetailPage() {
         group={group}
         members={members}
         billToEdit={billToEdit}
+        prefilledReceipt={prefilledReceiptData}
         skipBackdrop={isSwitchingModal}
         animationType={isSwitchingModal ? transitionDirection : 'default'}
+      />
+      <ReceiptScannerModal
+        isOpen={showGroupScanner}
+        onClose={() => setShowGroupScanner(false)}
+        onApplyReceipt={(data) => {
+          setPrefilledReceiptData(data)
+          setBillToEdit(null)
+          setShowLogExpense(true)
+        }}
       />
       <TransactionDetailModal
         isOpen={!!selectedBill}
