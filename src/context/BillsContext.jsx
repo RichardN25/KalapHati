@@ -17,7 +17,12 @@ export function BillsProvider({ children }) {
     setLoading(true)
     try {
       const { data } = await db.getBillsByGroupId(groupId)
-      setBills(data || [])
+      const fetchedBills = data || []
+      setBills((prev) => {
+        const otherBills = prev.filter((b) => b.group_id !== groupId)
+        return [...otherBills, ...fetchedBills]
+      })
+      return fetchedBills
     } finally {
       setLoading(false)
     }
@@ -41,6 +46,7 @@ export function BillsProvider({ children }) {
   }, [bills.length])
 
   const fetchGroupBalances = useCallback(async (groupId) => {
+    setGroupBalances([])
     const { data } = await db.getGroupBalances(groupId)
     setGroupBalances(data || [])
   }, [])

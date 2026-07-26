@@ -16,6 +16,12 @@ import ReceiptProgressModal from '../../components/ui/ReceiptProgressModal'
 import QRCode from 'qrcode'
 import OnboardingTour from '../../components/ui/OnboardingTour'
 
+// Global cache for instant navigation between groups (SWR pattern)
+const groupDataCache = {
+  members: {},
+  balances: {},
+}
+
 export function cleanUsername(name) {
   if (!name) return ''
   return name.replace(/\s*\((Guest|Dummy)\)\s*$/i, '')
@@ -66,12 +72,17 @@ export default function GroupDetailPage() {
   const { user, updateOnboardingStatus } = useAuth()
   const { groups, removeMember, deleteGroup, leaveGroup, favorites, toggleFavorite } = useGroups()
   const isFav = favorites?.includes(groupId)
-  const { bills, groupBalances, fetchBills, fetchGroupBalances } = useBills()
+  const { bills, fetchBills, fetchGroupBalances } = useBills()
   const navigate = useNavigate()
 
   const [group, setGroup] = useState(() => groups.find((g) => g.id === groupId) || null)
-  const [members, setMembers] = useState([])
+  const [members, setMembers] = useState(() => groupDataCache.members[groupId] || [])
+  const [localGroupBalances, setLocalGroupBalances] = useState(() => groupDataCache.balances[groupId] || [])
   const [loading, setLoading] = useState(() => !groups.some((g) => g.id === groupId))
+  
+  // If we already have cached members and balances, dataLoading is false
+  const [dataLoading, setDataLoading] = useState(() => !(groupDataCache.members[groupId] && groupDataCache.balances[groupId]))
+  
   const [showShare, setShowShare] = useState(false)
   const [removingId, setRemovingId] = useState(null)
   const [showLogExpense, setShowLogExpense] = useState(false)
@@ -122,7 +133,8 @@ export default function GroupDetailPage() {
     const membersTourCompleted = user.onboarding_status?.gdp_members_tour_completed
     if (!membersTourCompleted) return
 
-    if (bills && bills.length > 0) {
+    const hasGroupBills = bills && bills.some((b) => b.group_id === groupId)
+    if (hasGroupBills) {
       const tourCompleted = user.onboarding_status?.gdp_receipt_tour_completed
       if (!tourCompleted) {
         const timer = setTimeout(() => {
@@ -131,7 +143,7 @@ export default function GroupDetailPage() {
         return () => clearTimeout(timer)
       }
     }
-  }, [loading, group, user?.id, bills, showMembersTour, user?.onboarding_status?.gdp_receipt_tour_completed, user?.onboarding_status?.gdp_members_tour_completed])
+  }, [loading, group, user?.id, bills, groupId, showMembersTour, user?.onboarding_status?.gdp_receipt_tour_completed, user?.onboarding_status?.gdp_members_tour_completed])
 
   const membersTourSteps = [
     {
@@ -189,7 +201,10 @@ export default function GroupDetailPage() {
 
   // Load group + members
   const loadData = useCallback(async (showLoadingSpinner = false) => {
-    if (showLoadingSpinner) setLoading(true)
+    const hasCache = !!(groupDataCache.members[groupId] && groupDataCache.balances[groupId])
+    if (showLoadingSpinner && !hasCache) setLoading(true)
+    if (!hasCache) setDataLoading(true)
+
     try {
       const { data: groupData, error } = await db.getGroupById(groupId)
       if (error || !groupData) {
@@ -201,6 +216,7 @@ export default function GroupDetailPage() {
       const { data: memberData } = await db.getGroupMembers(groupId)
       const memberList = memberData || []
       setMembers(memberList)
+      groupDataCache.members[groupId] = memberList
 
       if (user?.id) {
         const isStillMember = memberList.some((m) => m.user_id === user.id)
@@ -210,21 +226,44 @@ export default function GroupDetailPage() {
       }
 
       await fetchBills(groupId)
-      await fetchGroupBalances(groupId)
+      const { data: bals } = await db.getGroupBalances(groupId)
+      const balancesList = bals || []
+      setLocalGroupBalances(balancesList)
+      groupDataCache.balances[groupId] = balancesList
+      fetchGroupBalances(groupId)
     } finally {
       if (showLoadingSpinner) setLoading(false)
+      setDataLoading(false)
     }
   }, [groupId, navigate, fetchBills, fetchGroupBalances, user?.id])
 
   // Load group + members on mount/groupId change
   useEffect(() => {
-    const hasCache = groups.some((g) => g.id === groupId)
-    if (hasCache) {
-      const cached = groups.find((g) => g.id === groupId)
-      setGroup(cached)
+    const cachedGroup = groups.find((g) => g.id === groupId) || null
+    setGroup(cachedGroup)
+    
+    // Check our cache for instant rendering
+    const cachedMembers = groupDataCache.members[groupId]
+    const cachedBalances = groupDataCache.balances[groupId]
+    
+    if (cachedMembers && cachedBalances) {
+      setMembers(cachedMembers)
+      setLocalGroupBalances(cachedBalances)
+      setDataLoading(false)
+    } else {
+      setMembers([])
+      setLocalGroupBalances([])
+      setDataLoading(true)
+    }
+    
+    setSelectedMemberId(null)
+    setActivityPage(1)
+
+    if (cachedGroup) {
       setLoading(false)
       loadData(false) // load silently in the background
     } else {
+      setLoading(true)
       loadData(true) // show full loading spinner
     }
   }, [groupId, loadData, groups])
@@ -336,7 +375,7 @@ export default function GroupDetailPage() {
 
     try {
       await sleep(250)
-      const activeDebts = groupBalances.filter(b => b.amount > 0)
+      const activeDebts = localGroupBalances.filter(b => b.amount > 0)
       const inviteUrl = getInviteUrl(group.code)
 
       setReceiptProgress(30)
@@ -732,8 +771,9 @@ export default function GroupDetailPage() {
 
   if (!group) return null
 
-  const totalSpending = bills.reduce((sum, bill) => sum + bill.total_amount, 0)
-  const sortedBills = [...(bills || [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+  const groupBills = (bills || []).filter((b) => b.group_id === groupId)
+  const totalSpending = groupBills.reduce((sum, bill) => sum + bill.total_amount, 0)
+  const sortedBills = [...groupBills].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
 
   const itemsPerPage = 7
   const totalPages = Math.ceil(sortedBills.length / itemsPerPage)
@@ -744,14 +784,14 @@ export default function GroupDetailPage() {
   let youAreOwed = 0
   let youOwe = 0
 
-  groupBalances.forEach(bal => {
+  localGroupBalances.forEach(bal => {
     if (bal.to === user?.id) youAreOwed += bal.amount
     if (bal.from === user?.id) youOwe += bal.amount
   })
 
   const debtors = new Set()
   const creditors = new Set()
-  groupBalances.forEach(bal => {
+  localGroupBalances.forEach(bal => {
     if (bal.to === user?.id && bal.amount > 0) {
       debtors.add(bal.from)
     }
@@ -788,7 +828,7 @@ export default function GroupDetailPage() {
     },
     {
       label: 'Total logged bills',
-      value: bills.length.toString(),
+      value: groupBills.length.toString(),
       sub: '',
       icon: 'pending_actions',
       iconColor: 'text-secondary',
@@ -977,10 +1017,19 @@ export default function GroupDetailPage() {
               <span className={`material-symbols-outlined db-stat-icon ${card.iconColor === 'text-primary' ? 'db-stat-icon--accent' : ''}`}>{card.icon}</span>
             </div>
             <div className="db-stat-bottom">
-              <h3 className={`db-stat-value ${card.valueColor === 'text-primary-container' ? 'db-stat-value--accent' : ''}`} style={card.valueColor === 'text-error' ? { color: 'var(--color-error)' } : card.valueColor === 'text-success' ? { color: 'var(--color-success)' } : {}}>
-                {card.value}
-              </h3>
-              {card.sub && <p className="db-stat-sub">{card.sub}</p>}
+              {dataLoading ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '6px' }}>
+                  <div className="skeleton-box" style={{ height: '28px', width: '75%', borderRadius: '8px' }} />
+                  <div className="skeleton-box" style={{ height: '14px', width: '50%', borderRadius: '4px' }} />
+                </div>
+              ) : (
+                <>
+                  <h3 className={`db-stat-value ${card.valueColor === 'text-primary-container' ? 'db-stat-value--accent' : ''}`} style={card.valueColor === 'text-error' ? { color: 'var(--color-error)' } : card.valueColor === 'text-success' ? { color: 'var(--color-success)' } : {}}>
+                    {card.value}
+                  </h3>
+                  {card.sub && <p className="db-stat-sub">{card.sub}</p>}
+                </>
+              )}
             </div>
           </div>
         ))}
@@ -1048,7 +1097,24 @@ export default function GroupDetailPage() {
         </div>
 
         <div className="db-card" style={{ padding: '20px', overflow: 'hidden' }}>
-          {members.length === 0 ? (
+          {dataLoading ? (
+            <div style={{ display: 'flex', gap: '16px', overflowX: 'auto', paddingBottom: '8px' }}>
+              {[1, 2, 3, 4].map((n) => (
+                <div
+                  key={n}
+                  style={{
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px',
+                    padding: '12px 16px', minWidth: '100px', borderRadius: '12px',
+                    border: '1px solid var(--color-surface-container)',
+                    background: 'var(--color-surface-container-lowest)', flexShrink: 0
+                  }}
+                >
+                  <div className="skeleton-box" style={{ width: '40px', height: '40px', borderRadius: '50%' }} />
+                  <div className="skeleton-box" style={{ width: '60px', height: '12px', borderRadius: '4px' }} />
+                </div>
+              ))}
+            </div>
+          ) : members.length === 0 ? (
             <div style={{ padding: '32px', textAlign: 'center', color: 'var(--color-secondary)' }}>
               <p>No members yet.</p>
             </div>

@@ -3727,3 +3727,15 @@
 .lem-panel.lem-transition-backward {
   animation: lem-slide-right-enter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both !important;
 }
+
+@keyframes skeleton-shimmer {
+  0% { opacity: 0.4; }
+  50% { opacity: 0.85; }
+  100% { opacity: 0.4; }
+}
+
+.skeleton-box {
+  background: var(--color-surface-container-high);
+  border-radius: 6px;
+  animation: skeleton-shimmer 1.2s ease-in-out infinite;
+}
