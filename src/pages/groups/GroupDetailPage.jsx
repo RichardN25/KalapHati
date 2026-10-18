@@ -1217,12 +1217,12 @@ export default function GroupDetailPage() {
                                   {getInitials(cleanUsername(debtor?.username) || '?')}
                                 </span>
                               </div>
-                              <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-on-surface)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                {cleanUsername(debtor?.username) || 'Unknown'}
+                              <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-on-surface)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                <span>{cleanUsername(debtor?.username) || 'Unknown'}</span>
                                 {debtor?.is_offline && (
                                   <span style={{ fontSize: '10px', color: 'var(--color-secondary)', display: 'inline-flex', alignItems: 'center', gap: '2px', background: 'var(--color-surface-container)', padding: '1px 4px', borderRadius: '3px' }}>Dummy</span>
                                 )}
-                                 owes
+                                <span style={{ color: 'var(--color-secondary)', fontWeight: 400 }}>owes</span>
                               </span>
                             </div>
                             <span style={{ fontSize: '15px', color: 'var(--color-primary-container)', fontWeight: 600 }}>
