@@ -174,7 +174,10 @@ export default function ReceiptScannerModal({ isOpen, onClose, onApplyReceipt })
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="AI Receipt Scanner">
       <div className="modal-backdrop" onClick={onClose} />
 
-      <div className="lem-panel animate-scale-in" style={{ maxWidth: '580px', width: '92%' }}>
+      <div
+        className={`lem-panel animate-scale-in ${isCameraActive ? 'lem-panel-camera-active' : ''}`}
+        style={{ maxWidth: '580px', width: '92%' }}
+      >
 
         {/* Header */}
         <header className="lem-header" style={{ background: 'linear-gradient(135deg, #fff5ee 0%, #ffffff 100%)' }}>
@@ -197,7 +200,17 @@ export default function ReceiptScannerModal({ isOpen, onClose, onApplyReceipt })
         </header>
 
         {/* Scrollable Body */}
-        <div className="lem-body" style={{ gap: '20px', padding: '20px' }}>
+        <div
+          className="lem-body"
+          style={{
+            gap: '20px',
+            padding: '20px',
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: 0
+          }}
+        >
 
           {/* Errors */}
           {!extractedData && (scanError || cameraError) && (
@@ -222,10 +235,31 @@ export default function ReceiptScannerModal({ isOpen, onClose, onApplyReceipt })
 
           {/* Capture / Upload Area */}
           {!extractedData && (
-            <div className="lem-section">
+            <div
+              className="lem-section"
+              style={{
+                flex: isCameraActive ? 1 : 'none',
+                display: 'flex',
+                flexDirection: 'column',
+                minHeight: 0
+              }}
+            >
               {isCameraActive ? (
                 /* Live Camera Stream */
-                <div style={{ position: 'relative', borderRadius: '16px', overflow: 'hidden', background: '#000', aspectRatio: '4/3', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div
+                  className="receipt-scanner-camera-view"
+                  style={{
+                    position: 'relative',
+                    borderRadius: '16px',
+                    overflow: 'hidden',
+                    background: '#000',
+                    flex: 1,
+                    minHeight: '340px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                >
                   <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
 
                   {/* Camera overlay guide */}
@@ -291,17 +325,16 @@ export default function ReceiptScannerModal({ isOpen, onClose, onApplyReceipt })
                 </div>
               ) : (
                 /* Empty Upload / Camera Choose State */
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div className="receipt-scanner-modes">
                   <button
                     type="button"
                     onClick={startCamera}
-                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '24px 16px', background: 'var(--color-surface-container-low)', border: '2px dashed var(--color-outline-variant)', borderRadius: '16px', cursor: 'pointer', transition: 'all 0.2s' }}
-                    className="hover:border-primary"
+                    className="receipt-scanner-mode-card hover:border-primary"
                   >
-                    <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'rgba(255,95,0,0.1)', color: 'var(--color-primary-container)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div className="receipt-scanner-mode-icon">
                       <span className="material-symbols-outlined" style={{ fontSize: '28px' }}>photo_camera</span>
                     </div>
-                    <div style={{ textAlign: 'center' }}>
+                    <div className="receipt-scanner-mode-text">
                       <p style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--color-on-surface)' }}>Use Camera</p>
                       <p style={{ fontSize: '11px', color: 'var(--color-secondary)', margin: '2px 0 0' }}>Take photo of receipt</p>
                     </div>
@@ -310,13 +343,12 @@ export default function ReceiptScannerModal({ isOpen, onClose, onApplyReceipt })
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '24px 16px', background: 'var(--color-surface-container-low)', border: '2px dashed var(--color-outline-variant)', borderRadius: '16px', cursor: 'pointer', transition: 'all 0.2s' }}
-                    className="hover:border-primary"
+                    className="receipt-scanner-mode-card hover:border-primary"
                   >
-                    <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'rgba(255,95,0,0.1)', color: 'var(--color-primary-container)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div className="receipt-scanner-mode-icon">
                       <span className="material-symbols-outlined" style={{ fontSize: '28px' }}>upload_file</span>
                     </div>
-                    <div style={{ textAlign: 'center' }}>
+                    <div className="receipt-scanner-mode-text">
                       <p style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--color-on-surface)' }}>Upload Photo</p>
                       <p style={{ fontSize: '11px', color: 'var(--color-secondary)', margin: '2px 0 0' }}>Select image file</p>
                     </div>

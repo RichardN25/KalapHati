@@ -3739,3 +3739,93 @@
   border-radius: 6px;
   animation: skeleton-shimmer 1.2s ease-in-out infinite;
 }
+
+/* =========================================================
+   RECEIPT SCANNER MODAL RESPONSIVE & CAMERA MODE
+   ========================================================= */
+
+.lem-panel.lem-panel-camera-active {
+  height: min(720px, 86vh);
+  max-height: 90vh;
+  transition: height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.receipt-scanner-camera-view {
+  width: 100%;
+}
+
+.receipt-scanner-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.receipt-scanner-mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 16px;
+  background: var(--color-surface-container-low);
+  border: 2px dashed var(--color-outline-variant);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 100%;
+}
+
+.receipt-scanner-mode-card:hover {
+  border-color: var(--color-primary-container);
+  background: rgba(255, 95, 0, 0.04);
+}
+
+.receipt-scanner-mode-card:active {
+  transform: scale(0.98);
+}
+
+.receipt-scanner-mode-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 95, 0, 0.1);
+  color: var(--color-primary-container);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.receipt-scanner-mode-card:hover .receipt-scanner-mode-icon {
+  transform: scale(1.06);
+}
+
+.receipt-scanner-mode-text {
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .lem-panel.lem-panel-camera-active {
+    height: 84vh;
+    max-height: 88vh;
+  }
+
+  .receipt-scanner-modes {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .receipt-scanner-mode-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 16px 18px;
+    gap: 16px;
+    text-align: left;
+  }
+
+  .receipt-scanner-mode-text {
+    text-align: left;
+  }
+}
