@@ -1194,7 +1194,7 @@ export default function GroupDetailPage() {
                   </h4>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '300px', overflowY: 'auto', paddingRight: '8px' }}>
                     {(() => {
-                      const owingDetails = groupBalances.filter(b => b.to === selectedMemberId);
+                      const owingDetails = (localGroupBalances || []).filter(b => b.to === selectedMemberId && b.amount > 0);
                       if (owingDetails.length === 0) {
                         return <p style={{ fontSize: '13px', color: 'var(--color-secondary)' }}>No outstanding balances owed to this person.</p>
                       }
